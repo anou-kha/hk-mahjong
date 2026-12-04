@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bench:bots": "vitest run --config vitest.bench.config.ts"
+    "bench:bots": "vitest run --config vitest.bench.config.ts",
+    "audit:hints": "vitest run --config vitest.bench.config.ts scripts/audit-hints.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

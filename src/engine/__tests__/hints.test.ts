@@ -11,6 +11,7 @@ import {
   getPlayerView,
   judgeClaim,
   judgeDiscard,
+  kindName,
   kindOf,
   pendingSeats,
   reviewHand,
@@ -53,7 +54,8 @@ describe('discard hints', () => {
     expect([k('3m'), k('8m')]).toContain(hint.best.kind);
     const most = Math.max(...hint.options.filter((o) => o.shanten === hint.best.shanten).map((o) => o.accepting));
     expect(most).toBeGreaterThan(hint.best.accepting);
-    expect(hint.details.join(' ')).toMatch(/would leave more useful tiles \(\d+\), but a cheaper hand/);
+    // It names the faster option and the plan the recommendation protects.
+    expect(hint.details.join(' ')).toMatch(/would leave more useful tiles \(\d+ instead of \d+\), but it keeps your Bamboo one-suit hand alive\./);
   });
 
   it('buckets danger', () => {
@@ -237,5 +239,70 @@ describe('claim advice and verdicts', () => {
     expect(review.mistakes).toBe(1);
     const move = review.moves.find((m) => m.verdict?.kind === 'claim')!;
     expect(move.verdict!.grade).toBe('mistake');
+  });
+});
+
+describe('hints agree with what actually happens', () => {
+  const CLAIMS: [string, string, string, string] = [
+    '9m 19p 19s ESWNCFP 5p 4s',
+    '123m 456m 789m 46p SS',
+    '55p 111s 222s 345s 7s 9s',
+    '123p 789p 111m 888m 5p',
+  ];
+  /** Faan the engine actually awards seat `seat` after it claims the win and everyone else passes. */
+  const actualWinFaan = (s: GameState, seat: number) => {
+    for (const st of pendingSeats(s)) s = applyAction(s, { type: 'claim', seat: st, decision: { type: st === seat ? 'win' : 'pass' } });
+    const r = s.hand!.result!;
+    return r.type === 'win' ? r.wins.find((w) => w.seat === seat)!.score.faan : -1;
+  };
+
+  it('win estimate includes an earthly hand (limit)', () => {
+    const r = rigged({ hands: CLAIMS });
+    const s = applyAction(r, { type: 'discard', seat: 0, tile: tileOf(r, 0, '5p') });
+    const advice = claimAdvice(getPlayerView(s, 1));
+    expect(advice.options[0].faan).toBe(10);
+    expect(advice.options[0].faan).toBe(actualWinFaan(s, 1));
+  });
+
+  it('win estimate includes the final discard', () => {
+    // Only two tiles left after the deal: seat 1 draws E, seat 2 draws the last tile.
+    let s = rigged({ hands: CLAIMS, draws: 'E 8s' }, { reservedTiles: 144 - 53 - 2 });
+    s = applyAction(s, { type: 'discard', seat: 0, tile: tileOf(s, 0, '4s') });
+    s = applyAction(s, { type: 'discard', seat: 1, tile: s.hand!.players[1].concealed.find((t) => kindOf(t) === k('E'))! });
+    s = applyAction(s, { type: 'discard', seat: 2, tile: tileOf(s, 2, '5p') });
+    const advice = claimAdvice(getPlayerView(s, 1));
+    expect(advice.options[0].faan).toBe(actualWinFaan(s, 1));
+    expect(advice.options[0].faan).toBe(4); // common 1 + concealed 1 + no flowers 1 + last tile 1
+  });
+
+  it('win estimate includes robbing the kong', () => {
+    let s = rigged({
+      hands: ['5p 19m 19s ESWNCFP 2s 3s', '555p 123m 456m 789m C', '46p 123s 456s 789s NN', '111p 999p 222m 888m S'],
+      draws: '3m 4m 6s 7m',
+      replacements: '8p',
+    });
+    s = applyAction(s, { type: 'discard', seat: 0, tile: tileOf(s, 0, '5p') });
+    for (const st of pendingSeats(s)) s = applyAction(s, { type: 'claim', seat: st, decision: { type: st === 1 ? 'pung' : 'pass' } });
+    for (const [seat, t] of [[1, 'C'], [2, '3m'], [3, '4m'], [0, '6s']] as const) s = applyAction(s, { type: 'discard', seat, tile: tileOf(s, seat, t) });
+    s = applyAction(s, { type: 'kong', seat: 1, kind: k('5p') });
+    const advice = claimAdvice(getPlayerView(s, 2));
+    expect(advice.options[0].faan).toBe(actualWinFaan(s, 2));
+  });
+
+  it('the claim hint\'s "then discard" is what the discard hint says after the claim', () => {
+    const hands: [string, string, string, string] = [
+      '9m 19p 19s ESWNCFP 5p 4s',
+      'CC 123m 456m 789p 2s 5s',
+      '55p 111s 222s 345s 7s 9s',
+      '123p 789p 111m 888m 6p',
+    ];
+    const r = rigged({ hands });
+    let s = applyAction(r, { type: 'discard', seat: 0, tile: tileOf(r, 0, 'C') });
+    const advice = claimAdvice(getPlayerView(s, 1));
+    const pung = advice.options.find((o) => o.decision.type === 'pung')!;
+    for (const st of pendingSeats(s)) s = applyAction(s, { type: 'claim', seat: st, decision: { type: st === 1 ? 'pung' : 'pass' } });
+    const next = discardHint(getPlayerView(s, 1));
+    expect(pung.thenDiscard).toBe(next.best.kind);
+    expect(advice.details.join(' ')).toContain(`Then discard ${kindName(next.best.kind)}.`);
   });
 });

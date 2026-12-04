@@ -103,28 +103,40 @@ export function flowerFaan(bonus: readonly TileId[], seatWind: number): number {
   return f;
 }
 
-/**
- * Rough expected faan if this hand is completed, from the plans it supports:
- * honour pungs, one-suit hands, all pungs, concealment and flowers.
- */
-export function estimateFaan(counts: readonly number[], melds: readonly Meld[], ctx: HandContext): number {
-  let f = flowerFaan(ctx.bonus, ctx.seatWind);
+/** The estimate split by plan, so hints can say what a discard keeps or gives up. */
+export interface FaanParts {
+  /** Flowers, concealment and the chance of a self-draw. */
+  fixed: number;
+  /** Scoring honour pungs (dragons, seat and prevailing wind), made or pairs. */
+  honours: number;
+  /** All three dragons at pair level or better. */
+  dragons: number;
+  /** Best one-suit plan, and its suit (-1 if none). */
+  flush: number;
+  flushSuit: number;
+  allPungs: number;
+  common: number;
+}
+
+export function estimateFaanParts(counts: readonly number[], melds: readonly Meld[], ctx: HandContext): FaanParts {
+  let fixed = flowerFaan(ctx.bonus, ctx.seatWind);
   const concealed = melds.every((m) => m.concealed);
-  if (concealed) f += 1;
-  f += 0.35; // chance of a self-draw
+  if (concealed) fixed += 1;
+  fixed += 0.35; // chance of a self-draw
 
   // Honour pungs.
+  let honours = 0;
   let dragonGroups = 0;
   for (const [k, w] of valuableHonours(ctx.seatWind, ctx.prevailingWind)) {
     const have = counts[k] + (melds.some((m) => m.type !== 'chow' && m.kind === k) ? 3 : 0);
-    if (have >= 3) f += w;
+    if (have >= 3) honours += w;
     else if (have === 2) {
       const unseen = 4 - ctx.visible[k];
-      if (unseen > 0) f += w * (unseen >= 2 ? 0.5 : 0.3);
+      if (unseen > 0) honours += w * (unseen >= 2 ? 0.5 : 0.3);
     }
     if (isDragon(k) && have >= 2) dragonGroups++;
   }
-  if (dragonGroups === 3) f += 1.5;
+  const dragons = dragonGroups === 3 ? 1.5 : 0;
 
   // One-suit plans.
   const suitTiles = [0, 0, 0];
@@ -146,25 +158,40 @@ export function estimateFaan(counts: readonly number[], melds: readonly Meld[], 
   }
   const pOff = (off: number) => (off === 0 ? 1 : off <= 1 ? 0.55 : off <= 3 ? 0.28 : off <= 5 ? 0.08 : 0);
   let flush = 0;
+  let flushSuit = -1;
   const totalSuited = suitTiles[0] + suitTiles[1] + suitTiles[2];
-  for (let s = 0; s < 3; s++) {
-    if ([...meldSuits].some((x) => x !== s)) continue;
-    const off = totalSuited - suitTiles[s];
+  for (let su = 0; su < 3; su++) {
+    if ([...meldSuits].some((x) => x !== su)) continue;
+    const off = totalSuited - suitTiles[su];
     const mixed = 3 * pOff(off);
     const pure = honourMelds ? 0 : 7 * pOff(off + honourTiles) * 0.8;
-    flush = Math.max(flush, mixed, pure);
+    const v = Math.max(mixed, pure);
+    if (v > flush) {
+      flush = v;
+      flushSuit = su;
+    }
   }
-  f += flush;
 
-  // All pungs.
+  // All pungs / common hand.
+  let allPungs = 0;
+  let common = 0;
   if (!melds.some((m) => m.type === 'chow')) {
     let groups = melds.length;
     for (let k = 0; k < NUM_PLAYABLE_KINDS; k++) if (counts[k] >= 2) groups++;
-    f += 3 * (groups >= 5 ? 0.5 : groups === 4 ? 0.22 : groups === 3 ? 0.06 : 0);
+    allPungs = 3 * (groups >= 5 ? 0.5 : groups === 4 ? 0.22 : groups === 3 ? 0.06 : 0);
   } else if (melds.every((m) => m.type === 'chow')) {
-    f += 0.25; // common hand possible
+    common = 0.25; // common hand possible
   }
-  return f;
+  return { fixed, honours, dragons, flush, flushSuit, allPungs, common };
+}
+
+/**
+ * Rough expected faan if this hand is completed, from the plans it supports:
+ * honour pungs, one-suit hands, all pungs, concealment and flowers.
+ */
+export function estimateFaan(counts: readonly number[], melds: readonly Meld[], ctx: HandContext): number {
+  const p = estimateFaanParts(counts, melds, ctx);
+  return p.fixed + p.honours + p.dragons + p.flush + p.allPungs + p.common;
 }
 
 /** Points for a (possibly fractional) faan estimate, discounted below the minimum. */

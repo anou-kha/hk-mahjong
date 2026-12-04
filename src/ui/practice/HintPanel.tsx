@@ -28,7 +28,7 @@ export function OptionsTable({ options, chosen }: { options: DiscardOptionInfo[]
               <Tile kind={o.kind} size="sm" /> {i === 0 && <span className="small muted">best</span>}
               {o.kind === chosen && i !== 0 && <span className="small muted">yours</span>}
             </td>
-            <td className="num">{fromReady(o.shanten)}</td>
+            <td className="num" title={o.deadReady ? "Ready, but no wait reaches the minimum faan" : undefined}>{o.deadReady ? "ready, can’t win" : fromReady(o.shanten)}</td>
             <td className="num">{o.accepting}</td>
             <td>
               <DangerBadge level={o.dangerLevel} />

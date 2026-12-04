@@ -12,6 +12,7 @@ npm test           # run the test suite once (Vitest)
 npm run test:watch
 npm run build      # typecheck + production build
 npm run bench:bots # bot-vs-bot tournament report (slow; GAMES=48 for more games)
+npm run audit:hints # checks every hint against independently recomputed facts (slow)
 ```
 
 ## Status
@@ -48,7 +49,8 @@ src/
   app/               React-free glue: GameSession (bots, timers, autosave), config,
                      localStorage, practice stats (stats.ts)
   ui/                React components; render from the human's PlayerView only
-scripts/             dev tools: tournament, Hard-bot parameter sweep, danger calibration
+scripts/             dev tools: tournament, Hard-bot parameter sweep, danger calibration,
+                     hint audit
     tiles/           SVG tile faces (open the app with #tiles for a gallery)
     practice/        hint panel, tile tracker, hand review
     charts/          small SVG line/column charts for the stats screen

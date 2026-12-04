@@ -5,12 +5,13 @@
  */
 
 import { HardBot } from './bots/hard';
-import { contextFromView, scoreWait, valuableHonours, type HandEval } from './bots/analysis';
+import { estimateFaanParts, valuableHonours, type FaanParts, type HandEval } from './bots/analysis';
 import { analyseDiscards, effectiveShanten, type DiscardAnalysis, type DiscardCandidate } from './bots/policy';
 import { claimOutcomes, currentEval, situation } from './bots/strategy';
-import type { ClaimDecision } from './types';
+import { scoreHand } from './scoring';
+import type { ClaimDecision, Meld, WinContext } from './types';
 import type { Threat } from './bots/analysis';
-import { formatKinds, isHonor, kindName, kindOf, suitIndex, type TileId, type TileKind } from './tiles';
+import { formatKinds, isHonor, kindName, kindOf, sortTiles, suitIndex, type TileId, type TileKind } from './tiles';
 import type { PlayerView } from './view';
 
 export type DangerLevel = 'safe' | 'low' | 'medium' | 'high';
@@ -31,6 +32,8 @@ export interface DiscardOptionInfo {
   /** Unseen tiles that improve the hand (when ready: tiles that win). */
   accepting: number;
   acceptingKinds: TileKind[];
+  /** Ready, but no wait reaches the minimum faan (so it counts as 1 from ready). */
+  deadReady: boolean;
   /** Estimated faan if the hand completes. */
   faan: number;
   danger: number;
@@ -54,6 +57,7 @@ function info(c: DiscardCandidate): DiscardOptionInfo {
     shanten: effectiveShanten(c.eval),
     accepting: c.eval.ukeire,
     acceptingKinds: c.eval.kinds,
+    deadReady: c.eval.shanten === 0 && c.eval.waitValue === 0,
     faan: c.eval.faan,
     danger: c.danger,
     dangerLevel: dangerLevel(c.danger),
@@ -61,6 +65,11 @@ function info(c: DiscardCandidate): DiscardOptionInfo {
 }
 
 const name = (k: TileKind) => kindName(k);
+
+/** Like describeShanten, but honest about a ready hand that cannot win. */
+function describeOption(o: DiscardOptionInfo, view: PlayerView): string {
+  return o.deadReady ? `ready but with no wait that reaches the ${view.settings.minFaan}-faan minimum` : describeShanten(o.shanten);
+}
 
 export function describeShanten(s: number): string {
   if (s < 0) return 'complete';
@@ -128,20 +137,14 @@ export function discardHint(view: PlayerView): DiscardHint {
     details.push(
       `It keeps you ${describeShanten(b.shanten)}, with ${b.accepting} unseen tile${b.accepting === 1 ? '' : 's'} that improve your hand.`,
     );
-    if (best !== analysis.bestOffence && best.danger + 0.05 < analysis.bestOffence.danger) {
-      details.push(`${name(analysis.bestOffence.kind)} is about as good for your hand but riskier to discard.`);
-    }
-    // Explain when value beat speed: a faster option exists but builds a cheaper hand.
-    const faster = analysis.candidates.find(
-      (c) => effectiveShanten(c.eval) === b.shanten && c.eval.ukeire > b.accepting * 1.15 && c.eval.faan + 0.75 < best.eval.faan,
-    );
-    if (faster) {
-      details.push(
-        `${name(faster.kind)} would leave more useful tiles (${faster.eval.ukeire}), but a cheaper hand: about ${Math.round(faster.eval.faan)} faan instead of ${Math.round(best.eval.faan)}.`,
-      );
-    }
-    if (best.eval.faan >= view.settings.minFaan) details.push(`The hand is on track for about ${Math.round(best.eval.faan)} faan.`);
-    else details.push(`Watch the ${view.settings.minFaan}-faan minimum: this hand is currently heading for about ${Math.max(0, Math.round(best.eval.faan))}.`);
+    if (best.eval.faan >= view.settings.minFaan) details.push(`If it comes together, it's likely worth around ${Math.round(best.eval.faan)} faan.`);
+    else details.push(`Watch the ${view.settings.minFaan}-faan minimum: as it stands this hand looks like about ${Math.max(0, Math.round(best.eval.faan))} faan.`);
+  }
+  // Whenever an option that is just as close to ready (or closer) keeps more
+  // useful tiles, say why the recommendation is still better.
+  if (!analysis.fold) {
+    const why = whyNotFaster(analysis, view);
+    if (why) details.push(why);
   }
   if (!analysis.fold && b.dangerLevel !== 'safe' && b.dangerLevel !== 'low') details.push(`Danger: ${b.dangerLevel}.`);
 
@@ -152,6 +155,59 @@ export function discardHint(view: PlayerView): DiscardHint {
     headline,
     details,
   };
+}
+
+const SUIT_NAMES = ['Characters', 'Dots', 'Bamboo'];
+
+/**
+ * If another discard keeps you at least as close to ready with more useful
+ * tiles, explain why the recommendation wins: danger, or the plan it keeps.
+ */
+function whyNotFaster(analysis: DiscardAnalysis, view: PlayerView): string | null {
+  const best = analysis.best;
+  const bs = effectiveShanten(best.eval);
+  const faster = analysis.candidates
+    .filter((c) => c !== best && (effectiveShanten(c.eval) < bs || (effectiveShanten(c.eval) === bs && c.eval.ukeire > best.eval.ukeire)))
+    .sort((a, b) => effectiveShanten(a.eval) - effectiveShanten(b.eval) || b.eval.ukeire - a.eval.ukeire)[0];
+  if (!faster) return null;
+  const fs = effectiveShanten(faster.eval);
+  const what =
+    fs < bs
+      ? `${name(faster.kind)} would get you closer to ready (${describeShanten(fs)})`
+      : `${name(faster.kind)} would leave more ${bs === 0 ? 'winning' : 'useful'} tiles (${faster.eval.ukeire} instead of ${best.eval.ukeire})`;
+
+  if (faster.danger > best.danger + 0.02) return `${what}, but it's riskier to discard right now (${dangerLevel(faster.danger)} danger).`;
+
+  if (bs === 0) {
+    const min = view.settings.minFaan;
+    const onDiscard = (c: DiscardCandidate) => c.eval.waits.some((w) => w.unseen > 0 && w.discardFaan >= min);
+    if (onDiscard(best) && !onDiscard(faster)) return `${what}, but those waits could only win by self-draw.`;
+    return `${what}, but ${name(best.kind)} leaves waits that score more.`;
+  }
+
+  const sit = analysis.situation;
+  const partsAfter = (k: TileKind): FaanParts => {
+    const c = sit.counts.slice();
+    c[k]--;
+    return estimateFaanParts(c, sit.melds, sit.ctx);
+  };
+  const pb = partsAfter(best.kind);
+  const pf = partsAfter(faster.kind);
+  const gains: [number, string][] = [
+    [pb.flush - pf.flush, `it keeps your ${SUIT_NAMES[pb.flushSuit] ?? 'one-suit'} one-suit hand alive`],
+    [
+      pb.honours - pf.honours,
+      valuableHonours(sit.ctx.seatWind, sit.ctx.prevailingWind).has(faster.kind)
+        ? `it keeps your ${name(faster.kind)}, which scores as a pung`
+        : 'it keeps a scoring honour pair',
+    ],
+    [pb.dragons - pf.dragons, 'it keeps all three dragons in play'],
+    [pb.allPungs - pf.allPungs, 'it keeps your pairs for an All Pungs hand'],
+    [pb.common - pf.common, 'it keeps a Common Hand possible'],
+  ];
+  const [gain, reason] = gains.reduce((a, g) => (g[0] > a[0] ? g : a));
+  if (gain > 0.05) return `${what}, but ${reason}.`;
+  return `${what}, but ${name(best.kind)} builds a slightly more valuable hand.`;
 }
 
 function formatWaits(kinds: TileKind[]): string {
@@ -197,7 +253,7 @@ export function judgeDiscard(view: PlayerView, discarded: TileId): DiscardVerdic
   if (chosen.shanten > recommended.shanten) {
     return verdict(
       'mistake',
-      `Goes backwards: it leaves you ${describeShanten(chosen.shanten)}, while ${rName} kept you ${describeShanten(recommended.shanten)}.`,
+      `Goes backwards: it leaves you ${describeOption(chosen, view)}, while ${rName} kept you ${describeOption(recommended, view)}.`,
     );
   }
   if (chosen.shanten === recommended.shanten && recommended.accepting >= 4 && chosen.accepting <= recommended.accepting * 0.7 && recommended.accepting - chosen.accepting >= 4) {
@@ -253,7 +309,14 @@ export function claimAdvice(view: PlayerView): ClaimHint {
   const now = currentEval(sit);
   const rank = (a: HandEval, b: HandEval) =>
     effectiveShanten(a) !== effectiveShanten(b) ? effectiveShanten(a) < effectiveShanten(b) : a.ukeire > b.ukeire;
-  const outcomes = claimOutcomes(sit, rank);
+  // For a pung or chow, the follow-up discard (and the hand it leaves) comes
+  // from the same analysis the discard hint will use right after the claim.
+  const outcomes = claimOutcomes(sit, rank).map((o) => {
+    const d = o.action.decision;
+    if (d.type !== 'pung' && d.type !== 'chow') return o;
+    const after = analyseDiscards(viewAfterClaim(view, d));
+    return { ...o, discard: after.best.kind, eval: after.best.eval };
+  });
   const options: ClaimOptionInfo[] = [
     { decision: { type: 'pass' }, label: 'Pass', shanten: effectiveShanten(now), accepting: now.ukeire, faan: now.faan, thenDiscard: null },
     ...outcomes.map((o) => ({
@@ -268,7 +331,7 @@ export function claimAdvice(view: PlayerView): ClaimHint {
 
   const canWin = view.legal.some((a) => a.type === 'claim' && a.decision.type === 'win');
   if (canWin) {
-    const faan = scoreWait(sit.counts, sit.melds, contextFromView(view), tileKind, false);
+    const faan = winFaan(view, step.tile, step.type === 'robKong');
     options.unshift({ decision: { type: 'win' }, label: 'Win', shanten: -1, accepting: 0, faan, thenDiscard: null });
     return {
       recommended: { type: 'win' },
@@ -314,6 +377,66 @@ export function claimAdvice(view: PlayerView): ClaimHint {
     }
   }
   return { recommended, headline, details, options };
+}
+
+/** The faan of winning on `tile` right now, with the real circumstances. */
+function winFaan(view: PlayerView, tile: TileId, robbing: boolean): number {
+  const me = view.players[view.seat];
+  const step = view.step as { seat: number };
+  const dealer = view.players[view.dealer];
+  const context: WinContext = {
+    seat: view.seat,
+    seatWind: me.seatWind,
+    prevailingWind: view.prevailingWind,
+    isDealer: view.seat === view.dealer,
+    selfDrawn: false,
+    discarder: step.seat,
+    winningTile: tile,
+    kongReplacement: false,
+    doubleKongReplacement: false,
+    bonusReplacement: false,
+    robbingKong: robbing,
+    lastTileDraw: false,
+    lastTileDiscard: !robbing && view.wallRemaining <= 0,
+    heavenly: false,
+    // The dealer's first discard, before any claim or kong.
+    earthly:
+      !robbing &&
+      step.seat === view.dealer &&
+      view.seat !== view.dealer &&
+      dealer.discards.length === 1 &&
+      view.players.every((p) => p.melds.length === 0),
+  };
+  const score = scoreHand({ concealed: [...(me.concealed ?? []), tile], melds: me.melds, bonus: me.bonus, context }, view.settings);
+  return score?.faan ?? -1;
+}
+
+/** This player's view as it would be right after claiming the tile for a pung or chow. */
+function viewAfterClaim(view: PlayerView, d: Extract<ClaimDecision, { type: 'pung' | 'chow' }>): PlayerView {
+  const step = view.step as { seat: number; tile: TileId };
+  const k = kindOf(step.tile);
+  const v = structuredClone(view);
+  const me = v.players[v.seat];
+  const hand = me.concealed!;
+  const take = (kinds: TileKind[]) => kinds.map((x) => hand.splice(hand.findIndex((t) => kindOf(t) === x), 1)[0]);
+  const own = d.type === 'pung' ? take([k, k]) : take([d.low, d.low + 1, d.low + 2].filter((x) => x !== k));
+  const meld: Meld = {
+    type: d.type,
+    kind: d.type === 'pung' ? k : d.low,
+    tiles: sortTiles([...own, step.tile]),
+    concealed: false,
+    claimedTile: step.tile,
+    claimedFrom: step.seat,
+  };
+  me.melds.push(meld);
+  me.concealedCount = hand.length;
+  const rec = v.players[step.seat].discards.find((r) => r.tile === step.tile);
+  if (rec) rec.claimedBy = v.seat;
+  v.step = { type: 'discard', seat: v.seat, drawn: null, source: 'claim' };
+  v.legal = hand.map((tile) => ({ type: 'discard' as const, seat: v.seat, tile }));
+  v.waitingFor = [v.seat];
+  v.log = [...v.log, { type: 'claim', seat: v.seat, claim: d.type, tile: step.tile, from: step.seat }];
+  return v;
 }
 
 export interface ClaimVerdict {
