@@ -1,4 +1,9 @@
-# Test, build and publish the app to GitHub Pages.
+# Test, build and publish the app to GitHub Pages, in two versions:
+#   /       the current game (branch main)
+#   /new/   the visual overhaul (branch visual-overhaul)
+# Pages only lets main deploy, so this always runs from main. Pushing main
+# runs it; pushing visual-overhaul asks main to run it (see redeploy.yml on
+# that branch).
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 name: Deploy to GitHub Pages
 
@@ -22,13 +27,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: visual-overhaul
+          path: overhaul
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+          cache-dependency-path: |
+            package-lock.json
+            overhaul/package-lock.json
+
+      - name: Build the current version
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Build the visual overhaul into /new/
+        working-directory: overhaul
+        run: |
+          npm ci
+          npm test
+          npm run build -- --outDir ../dist/new --emptyOutDir
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
