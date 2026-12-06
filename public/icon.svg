@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0d7a5f"/>
+  <g transform="translate(136 86)">
+    <rect x="6" y="18" width="228" height="316" rx="30" fill="#dccfb6"/>
+    <rect x="6" y="6" width="228" height="316" rx="30" fill="#fffdf7" stroke="#c9bea6" stroke-width="6"/>
+    <text x="120" y="232" font-size="190" text-anchor="middle" fill="#c42b2b" font-weight="700" font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif">中</text>
+  </g>
+</svg>

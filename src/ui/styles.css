@@ -230,8 +230,11 @@ button {
 .tile.clickable {
   cursor: pointer;
 }
-.tile.clickable:hover {
-  transform: translateY(-4px);
+/* Lift on hover only where there is a hover (on touch screens it would stick). */
+@media (hover: hover) {
+  .tile.clickable:hover {
+    transform: translateY(-4px);
+  }
 }
 .tile.clickable:focus-visible {
   outline: 2px solid var(--accent);
@@ -778,6 +781,7 @@ input[type='checkbox'] {
 /* ---------- Screens ---------- */
 .screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* cards shrink to narrow screens */
   place-items: center;
   min-height: 100%;
   padding: 24px 16px;
@@ -1583,16 +1587,6 @@ kbd {
   margin-top: 6px;
 }
 
-@media (max-width: 900px) {
-  .board {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'top' 'left' 'right' 'table' 'me';
-  }
-  .table {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'center' 'top' 'left' 'right' 'bottom';
-  }
-}
 
 /* A claim button recommended by the hint */
 .btn.suggested {
@@ -1664,7 +1658,7 @@ kbd {
 }
 .glossary {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 8px 20px;
   margin: 0;
 }
@@ -2109,4 +2103,338 @@ kbd {
   font-size: 13px;
   font-weight: 600;
   pointer-events: none;
+}
+
+/* ================= Phones, tablets and short screens =================
+   One screen holds the whole table: opponents as small cards along the top,
+   the discards in the middle and your hand along the bottom, sized to fit
+   in one row. Scores and the log sit below. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom: tapping a tile twice discards it. */
+  touch-action: manipulation;
+}
+.board {
+  -webkit-touch-callout: none;
+}
+.tile-count {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  :root {
+    --discard-w: clamp(20px, 5.6vw, 38px);
+    /* Your hand: 14 tiles across the screen, at most 56px each (on tablets). */
+    --hand-w: max(20px, min(56px, calc((100vw - 52px) / 14)));
+  }
+  .tile-lg {
+    --tw: var(--hand-w);
+  }
+
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
+  }
+  .board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'left top right'
+      'table table table'
+      'me me me';
+    gap: 6px;
+    /* Exactly one screen tall, so your hand never slides off the bottom as the
+       discards pile up (the ponds scroll instead). */
+    height: calc(100dvh - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)));
+    min-height: 330px;
+  }
+  .panel {
+    padding: 6px 8px;
+  }
+
+  /* Opponents: a name, a score and a tile count; melds and flowers stay visible. */
+  .opponent,
+  .opponent.top {
+    display: block;
+    padding: 5px 7px;
+    overflow: hidden;
+  }
+  .opponent .seat-header,
+  .opponent.top .seat-header {
+    flex-wrap: nowrap;
+    gap: 5px;
+    width: auto;
+    font-size: 13px;
+  }
+  .opponent .seat-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .opponent .wind-badge {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .opponent .dealer-badge {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    background: var(--gold);
+    font-size: 0;
+  }
+  .opponent .seat-status {
+    display: none;
+  }
+  .opponent .seat-score,
+  .opponent.side .seat-score {
+    width: auto;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .opponent .opponent-tiles,
+  .opponent.side .opponent-tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+    margin-top: 3px;
+  }
+  .tile-count {
+    display: inline;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .concealed-row.hidden-tiles {
+    display: none;
+  }
+  .opponent .tile {
+    --tw: clamp(15px, 2.6vw, 22px);
+  }
+  .opponent.side .concealed-row {
+    flex-wrap: wrap;
+    max-width: none;
+  }
+  .opponent .meld-list,
+  .opponent.side .meld-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  /* The table: Across's discards on top, Left and Right beside the centre, yours below. */
+  .table {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top top'
+      'left center right'
+      'bottom bottom bottom';
+    gap: 5px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .pond-area {
+    gap: 2px;
+    padding: 4px 5px;
+    border-radius: 8px;
+  }
+  .pond-label {
+    font-size: 11px;
+  }
+  .pond {
+    gap: 2px;
+  }
+  .table-center {
+    align-self: center;
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+  .table-center .round-wind {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .table-center .round-name {
+    font-size: 12px;
+  }
+  .table-center .muted.small {
+    font-size: 11px;
+  }
+  .table-center .wall-meter {
+    min-width: 84px;
+    margin-top: 3px;
+  }
+  .wall-meter-label {
+    font-size: 11px;
+  }
+
+  /* Your hand. */
+  .panel.me {
+    padding-bottom: 6px;
+  }
+  .panel.me .seat-header {
+    font-size: 14px;
+  }
+  .my-tiles {
+    gap: 8px 12px;
+    padding-top: 12px;
+  }
+  .hand-row {
+    gap: 1px;
+  }
+  .drawn-gap {
+    margin-left: 6px;
+  }
+  .my-tiles .meld-list {
+    gap: 6px;
+  }
+  .my-tiles .meld-list .tile {
+    --tw: max(18px, calc(var(--hand-w) * 0.8));
+  }
+  .tile.selected,
+  .tile.selected:hover {
+    transform: translateY(-9px);
+  }
+  .action-bar {
+    min-height: 38px;
+    margin-top: 6px;
+    gap: 6px 10px;
+  }
+  .prompt {
+    font-size: 13px;
+  }
+
+  /* Scores and the log, below the table. */
+  .sidebar {
+    max-height: none;
+  }
+  .log-panel .log {
+    max-height: 260px;
+  }
+
+  /* Shout-outs sit nearer the middle of a small table. */
+  .callout {
+    padding: 4px 12px 6px;
+  }
+  .callout-big {
+    font-size: 24px;
+  }
+  .callout.at-left {
+    left: 8px;
+  }
+  .callout.at-right {
+    right: 8px;
+  }
+  .callout.at-bottom {
+    bottom: 120px;
+  }
+}
+
+/* Landscape phones: very little height, so trim the vertical spacing further. */
+@media (max-height: 520px) {
+  :root {
+    --hand-w: max(20px, min(42px, calc((100vw - 52px) / 14), 10dvh));
+    --discard-w: clamp(18px, 5.4dvh, 26px);
+  }
+  .my-tiles {
+    padding-top: 9px;
+  }
+  .action-bar {
+    min-height: 32px;
+    margin-top: 4px;
+  }
+  .action-bar .btn {
+    padding: 5px 12px;
+  }
+
+  /* Height is scarce, width isn't: Left and Right get full-height columns,
+     Across and you share the middle, and the round info shrinks to one line. */
+  .table {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+      'left top right'
+      'left center right'
+      'left bottom right';
+  }
+  .table-center {
+    flex-direction: row;
+    gap: 8px;
+    padding: 3px 10px;
+  }
+  .table-center .round-wind {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  .table-center .muted.small {
+    display: none;
+  }
+  .table-center .wall-meter {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .table-center .wall-meter-label {
+    gap: 4px;
+  }
+  .table-center .meter {
+    flex: 1;
+    min-width: 50px;
+    margin: 0;
+  }
+
+  /* The claim prompt keeps to one row, its countdown a thin line along the bottom. */
+  .action-bar.claim {
+    position: relative;
+    flex-wrap: nowrap;
+    padding: 4px 10px 8px;
+  }
+  .action-bar.claim .prompt .tile {
+    --tw: 26px;
+  }
+  .action-bar.claim .countdown {
+    position: absolute;
+    right: 10px;
+    bottom: 3px;
+    left: 10px;
+  }
+  .action-bar.claim .countdown-text {
+    display: none;
+  }
+}
+
+/* Phones: menus, settings, stats and the guide. */
+@media (max-width: 600px) {
+  .screen {
+    padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+  }
+  .card {
+    padding: 20px 16px;
+  }
+  .field {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .guide-table {
+    table-layout: fixed;
+  }
+  .faan-value {
+    width: 48px;
+  }
+  .example-group {
+    flex-wrap: wrap;
+  }
 }

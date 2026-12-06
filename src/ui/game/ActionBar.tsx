@@ -16,6 +16,9 @@ interface ActionBarProps {
   suggestedClaim?: ClaimDecision | null;
 }
 
+/** Phones and tablets: say "tap", not "click". */
+const TOUCH = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
 const claimLabel: Record<ClaimDecision['type'], string> = {
   win: 'Win',
   kong: 'Kong',
@@ -36,7 +39,7 @@ export function ActionBar({ view, claimDeadline, claimSeconds, selected, onAct, 
     return (
       <div className="action-bar mine">
         <span className="prompt">
-          {step.source === 'claim' ? 'Discard a tile to finish your claim.' : 'Your turn: click a tile twice, or drag it to the table, to discard.'}
+          {step.source === 'claim' ? 'Discard a tile to finish your claim.' : `Your turn: ${TOUCH ? 'tap' : 'click'} a tile twice, or drag it to the table, to discard.`}
         </span>
         <div className="buttons">
           {onHint && (

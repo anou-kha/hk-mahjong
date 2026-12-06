@@ -47,7 +47,17 @@ export function OpponentPanel({ player, label, isDealer, active, thinking, posit
     <section className={`panel opponent ${orientation} at-${position}${active ? ' active' : ''}`} aria-label={`${label} player`}>
       <SeatHeader player={player} label={label} isDealer={isDealer} active={active} status={thinking ? 'thinking…' : null} />
       <div className="opponent-tiles">
-        <div className="concealed-row" aria-label={`${player.concealedCount} tiles in hand`} data-seat-tiles={player.seat}>
+        {/* On small screens the face-down tiles collapse into this count. */}
+        {!player.concealed && (
+          <span className="tile-count" aria-hidden>
+            {player.concealedCount} tiles
+          </span>
+        )}
+        <div
+          className={`concealed-row${player.concealed ? '' : ' hidden-tiles'}`}
+          aria-label={`${player.concealedCount} tiles in hand`}
+          data-seat-tiles={player.seat}
+        >
           {player.concealed
             ? [...player.concealed].sort((a, b) => a - b).map((t) => <Tile key={t} tile={t} size="sm" />)
             : Array.from({ length: player.concealedCount }, (_, i) => <Tile key={i} hidden size="xs" />)}

@@ -25,7 +25,11 @@ function originFor(tile: number, seat: number): DOMRect | null {
   origins.delete(tile);
   if (remembered) return remembered;
   const el = document.querySelector(`[data-seat-tiles="${seat}"]`);
-  return el ? el.getBoundingClientRect() : null;
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width > 0) return r;
+  // On small screens an opponent's face-down tiles are hidden: fly from their card.
+  return el.closest('.opponent')?.getBoundingClientRect() ?? null;
 }
 
 /** Fly the tile element `el` in from the discarding seat. */
