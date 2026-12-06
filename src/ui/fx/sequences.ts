@@ -21,6 +21,9 @@ import { cloud, lightning } from './ridiculous';
 import { BLOSSOM, centre, CONFETTI, CRIMSON, findTile, fx, GOLD, JADE, seatPanel, type Point, type Run } from './stage';
 import type { Actor, Stagehands } from './theatre';
 
+/** Stereo position for a point on screen, -1 to 1. */
+const panOf = (x: number) => clamp((x / innerWidth) * 2 - 1, -1, 1) * 0.8;
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (x: number) => {
   const t = clamp(x, 0, 1);
@@ -63,6 +66,9 @@ function coil(target: Element, palette: DragonPalette, o: { duration: number; tu
 export function pungDragon(meld: Element): void {
   const D = fx.t(1300);
   coil(meld, JADE_DRAGON, { duration: D, turns: 1.4, delay: 150 });
+  const x = centre(meld).x;
+  fx.sfx('whoosh', 150, { length: (D * 0.6) / 1000, pan: panOf(x) - 0.3, panTo: panOf(x) + 0.3 });
+  fx.sfx('jade', 150 + D * 0.62);
   fx.after(150 + D * 0.62, () => {
     const at = centre(meld);
     fx.ring(at, { colour: '#5fd3a4', size: Math.max(130, meld.getBoundingClientRect().width * 2), width: 3, duration: 700 });
@@ -99,6 +105,9 @@ export function kongWrath(meld: Element, delay = 0): void {
     fill: 'backwards',
   }).finished.finally(() => fx.drop(glow)).catch(() => {});
   coil(meld, GOLD_DRAGON, { duration: D * 0.9, turns: 1.6, delay: delay + 120 });
+  // Power gathers, the dragon roars, and the slam brings the thunder.
+  fx.sfx('charge', delay, { length: (slam - delay) / 1000 });
+  fx.sfx('roar', delay + D * 0.25, { length: 1 });
   fx.after(slam, () => lightning(meld));
 }
 
@@ -149,6 +158,7 @@ export function springOfSeasons(tile: Element): void {
   const at = centre(tile);
   const size = clamp(tile.getBoundingClientRect().width * 0.42, 10, 20);
   const D = fx.t(1800);
+  fx.sfx('twinkle', 100);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
     const p = { x: at.x + Math.cos(a) * size * 3, y: at.y + Math.sin(a) * size * 2.4 };
@@ -166,6 +176,22 @@ export function springOfSeasons(tile: Element): void {
 }
 
 /* ---------- Finales ---------- */
+
+/** The banner's sounds: a gong and bells if you won, a sorry slide if you dealt in. */
+export function winSounds(f: Extract<Finale, { kind: 'win' }>, ridiculous = false): void {
+  if (f.youWon) {
+    fx.sfx('gong');
+    fx.sfx(f.limit ? 'winLimit' : 'winMine', 120);
+  } else if (f.dealtIn) {
+    if (!ridiculous) fx.sfx('gongSoft');
+    fx.sfx('dealtIn', 250);
+  } else {
+    fx.sfx('gongSoft');
+    fx.sfx('winOther', 150);
+  }
+  // A limit hand is the rare event: a choir, whoever won it.
+  if (f.limit) fx.sfx('choir', 200, { length: 2.8 });
+}
 
 /** Darken the edges of the screen (beneath the creatures). */
 function vignette(tone: 'dark' | 'crimson', duration: number): () => void {
@@ -320,9 +346,12 @@ async function dragonsAscension(b: Board, f: WinFinale, { run, names, total }: F
   const D = total - fx.t(500);
   const roarAt = D * 0.6;
   const mouth = circleTable(b, first, { palette: GOLD_DRAGON, duration: D, roarAt, trail: GOLD });
+  fx.sfx('whoosh', 0, { length: 1.3, pan: -0.8, panTo: 0.8 });
   await run.wait(roarAt);
   if (run.cancelled) return;
   roar(mouth, ['#ffffff', ...GOLD], 'var(--gold-200)');
+  fx.sfx('roar', 0, { length: 1.5 });
+  winSounds(f, true);
   fx.banner({ zh: '食糊', en: headline(f, names), tone: 'gold', duration: D - roarAt + fx.t(100) });
   if (f.youWon) confettiShower();
   await run.wait(D - roarAt);
@@ -333,6 +362,8 @@ async function wrathOfTheDragon(b: Board, f: WinFinale, { run, names, total }: F
   const first = winners[0];
   if (!first) return;
   restore.push(vignette('crimson', 600));
+  fx.sfx('impact');
+  fx.sfx('rumble', 0, { length: 2.4 });
 
   // Your discard flares red, and the view closes in on it.
   const yours = document.querySelector(`.board [data-pond="${f.from}"] [data-t="${f.tile}"]`) ?? findTile(f.tile);
@@ -355,6 +386,9 @@ async function wrathOfTheDragon(b: Board, f: WinFinale, { run, names, total }: F
   await run.wait(roarAt);
   if (run.cancelled) return;
   roar(mouth, ['#ffe08a', ...CRIMSON], 'var(--crimson-300)');
+  fx.sfx('roarCrimson', 0, { length: 1.7 });
+  fx.sfx('fire', 100, { pan: panOf(mouth.x), panTo: panOf(b.c.x) });
+  winSounds(f, true);
   // Fire rolls from the winner's side across the table.
   const toCentre = Math.atan2(b.c.y - mouth.y, b.c.x - mouth.x);
   fx.burst(mouth, { count: 70, shape: 'ember', colours: ['#ffe08a', '#ff9a3c', '#f0643f', '#c0272d'], speed: [260, 620], angle: toCentre, spread: 0.55, life: [0.5, 1.1], size: [3, 6], drag: 0.25, stagger: 250 });
@@ -397,6 +431,9 @@ async function phoenixRebirth(f: WinFinale, { run, names, total }: FinaleContext
   const D = total - appear;
   const rise = D * 0.48;
   let frame = 0;
+  // Strings swell to the banner; the phoenix cries as it spreads its wings.
+  fx.sfx('swell', 0, { length: (appear + rise - fx.t(100)) / 1000 });
+  fx.sfx('phoenix', appear + 250);
   fx.theatre.add(
     new PhoenixActor({
       duration: D,
@@ -424,6 +461,7 @@ async function phoenixRebirth(f: WinFinale, { run, names, total }: FinaleContext
   await run.wait(appear + rise - fx.t(100));
   if (run.cancelled) return;
   fx.banner({ zh: '自摸', en: headline(f, names), tone: 'gold', duration: total - appear - rise + fx.t(100) });
+  winSounds(f, true);
   if (f.youWon) confettiShower();
   await run.wait(total - appear - rise + fx.t(100));
 }
@@ -431,6 +469,7 @@ async function phoenixRebirth(f: WinFinale, { run, names, total }: FinaleContext
 async function silentKingdom(b: Board, { run, total }: FinaleContext, restore: (() => void)[]): Promise<void> {
   restore.push(vignette('dark', 700));
   restore.push(fx.focus([], { amount: 0.45, duration: 700 }));
+  fx.sfx('wind', 0, { length: total / 1000 + 0.5 });
 
   // Pale clouds drift across, slowly.
   for (let i = 0; i < 3; i++) {
@@ -468,5 +507,7 @@ async function silentKingdom(b: Board, { run, total }: FinaleContext, restore: (
   await run.wait(fx.t(500));
   if (run.cancelled) return;
   fx.banner({ zh: '流局', en: 'Drawn hand', tone: 'quiet', duration: total - fx.t(500) });
+  // A temple bell, far off.
+  fx.sfx('templeBell');
   await run.wait(total - fx.t(500));
 }

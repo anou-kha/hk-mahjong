@@ -9,7 +9,7 @@ import { WIND_CHARS, WIND_NAMES } from '../format';
 import { currentMotion } from '../motion/motion';
 import { RIDICULOUS_SCORES, type Finale, type FxCue } from './cues';
 import { cloudArrival, jadeImpact, jadeResonance, scoreStreams, sealStamp } from './ridiculous';
-import { kongWrath, pungDragon, ridiculousFinale, springOfSeasons } from './sequences';
+import { kongWrath, pungDragon, ridiculousFinale, springOfSeasons, winSounds } from './sequences';
 import { BLOSSOM, centre, CONFETTI, CRIMSON, findTile, fx, GOLD, seatPanel } from './stage';
 
 /** Play a small cue. Runs after the DOM shows the event. */
@@ -174,7 +174,9 @@ export async function playFinale(f: Finale, names: string[], total: number): Pro
         ],
         { duration: total, easing: 'linear' },
       ).finished.finally(() => fx.drop(mist)).catch(() => {});
+      fx.sfx('wind', 0, { length: total / 1000 });
       await run.wait(fx.t(250));
+      fx.sfx('exhausted');
       fx.banner({ zh: '流局', en: 'Drawn hand', tone: 'quiet', duration: total - fx.t(250) });
       await run.wait(total - fx.t(250));
       return;
@@ -184,8 +186,13 @@ export async function playFinale(f: Finale, names: string[], total: number): Pro
     const first = winners[0] ?? null;
     let step = 0;
 
+    // A self-drawn win swells up to its banner.
+    if (f.selfDrawn) fx.sfx('swell', 0, { length: fx.t(550) / 1000 });
+
     // You dealt in: your discard flashes red before the winner lights up.
     if (f.dealtIn) {
+      fx.sfx('impact');
+      fx.sfx('rumble', 0, { length: Math.min(2.2, total / 1000) });
       const yours = document.querySelector(`.board [data-pond="${f.from}"] [data-t="${f.tile}"]`) ?? findTile(f.tile);
       if (yours) {
         const at = centre(yours);
@@ -231,6 +238,7 @@ export async function playFinale(f: Finale, names: string[], total: number): Pro
     if (run.cancelled) return;
     const who = f.winners.map((s) => names[s]).join(' & ');
     const remaining = Math.max(fx.t(700), total - step - fx.t(550));
+    winSounds(f);
     fx.banner({
       zh: f.selfDrawn ? '自摸' : '食糊',
       en: f.youWon ? (f.selfDrawn ? 'Self-drawn win!' : 'You win!') : f.dealtIn ? `${who} wins on your discard` : `${who} ${f.winners.length > 1 ? 'win' : 'wins'}`,

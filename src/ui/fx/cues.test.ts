@@ -38,6 +38,13 @@ describe('finaleFor', () => {
     expect(f).toMatchObject({ kind: 'win', winners: [1], dealtIn: true, youWon: false, selfDrawn: false });
   });
 
+  it('marks limit hands, the rare event that gets a choir', () => {
+    const limit = { seat: 1, score: { limit: true } } as never;
+    const plain = { seat: 2, score: { limit: false } } as never;
+    expect(finaleFor({ type: 'win', wins: [plain], deltas: [-8, 0, 8, 0] }, [...log, win], 0)).toMatchObject({ limit: false });
+    expect(finaleFor({ type: 'win', wins: [plain, limit], deltas: [-16, 8, 8, 0] }, [...log, win], 0)).toMatchObject({ limit: true });
+  });
+
   it('handles self-draws and drawn hands', () => {
     const self: HandEvent = { type: 'win', seat: 0, selfDrawn: true, tile: 9, from: null };
     expect(finaleFor({ type: 'win', wins: [{ seat: 0 } as never], deltas: [12, -4, -4, -4] }, [self], 0)).toMatchObject({
@@ -52,7 +59,7 @@ describe('finaleFor', () => {
     const f = finaleFor({ type: 'draw', deltas: [0, 0, 0, 0] }, log, 0);
     const normal = finaleDuration(f, { short: false, ridiculous: false });
     expect(finaleDuration(f, { short: true, ridiculous: false })).toBeLessThan(normal);
-    const dealtIn: Finale = { kind: 'win', winners: [1], tile: 1, selfDrawn: false, from: 0, youWon: false, dealtIn: true, deltas: [-8, 8, 0, 0] };
+    const dealtIn: Finale = { kind: 'win', winners: [1], tile: 1, selfDrawn: false, from: 0, youWon: false, dealtIn: true, limit: false, deltas: [-8, 8, 0, 0] };
     expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeLessThanOrEqual(4300);
     expect(finaleDuration(dealtIn, { short: true, ridiculous: true })).toBeLessThanOrEqual(3000);
     expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeGreaterThan(finaleDuration(dealtIn, { short: false, ridiculous: false }));

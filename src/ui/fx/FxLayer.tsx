@@ -83,6 +83,9 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
     }, total + 1500);
     setPlaying(true);
     onFinaleRef.current(true);
+    // Clear anything still playing from the last moves (a kong's dragon and
+    // thunder, say) so the finale starts on a quiet stage.
+    fx.skip();
     playFinale(
       f,
       view.players.map((p) => p.name),

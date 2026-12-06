@@ -41,6 +41,7 @@ export function cloudArrival(tile: Element): void {
   const at = { x: r.left + r.width / 2, y: r.top + r.height * 0.22 };
   const w = Math.max(80, r.width * 3);
   const cloud = goldCloud(at, w);
+  fx.sfx('chime', 150);
   fx.animate(
     cloud,
     [
@@ -74,6 +75,7 @@ export function jadeResonance(meld: Element): void {
   const at = centre(meld);
   const size = Math.max(120, meld.getBoundingClientRect().width * 1.9);
   fx.ring(at, { colour: '#5fd3a4', size, width: 3, duration: 750, delay: 220 });
+  fx.sfx('jade', 220);
   fx.burst(at, { count: 22, shape: 'spark', colours: JADE, speed: [120, 280], life: [0.4, 0.8], size: [1.5, 2.5], drag: 0.05, delay: 220 });
 }
 
@@ -97,6 +99,7 @@ function boltPath(from: Point, to: Point, roughness: number): string {
 
 /** Gold lightning strikes `target`: two forks, a flash and a jolt of the table. */
 export function lightning(target: Element): void {
+  fx.sfx('thunder');
   const to = centre(target);
   const n = fx.node('fx-bolt');
   const svg = document.createElementNS(SVG, 'svg');
@@ -215,6 +218,7 @@ export function sealStamp(o: { wind: Wind; hand: number; newRound: boolean }): v
     { duration: total },
   ).finished.finally(() => fx.drop(seal)).catch(() => {});
   const impact = Math.round(total * 0.16);
+  fx.sfx('stamp', fx.t(150) + impact);
   fx.ring(at, { colour: 'var(--gold-300)', size: size * 2.6, width: 3, duration: 650, delay: impact });
   fx.burst(at, { count: 18, shape: 'mote', colours: GOLD, speed: [60, 200], life: [0.5, 1], size: [1.5, 3], drag: 0.1, delay: impact });
 }
@@ -237,6 +241,7 @@ export function scoreStreams(deltas: number[], delay = 0): number {
       if (from) trail(centre(from), centre(to), { count: 20, per: 3, size: [2, 3.4], duration: flight, delay: delay + i * 90 });
     });
     const land = delay + flight + (payers.length - 1) * 90;
+    fx.sfx('twinkle', land);
     fx.animate(
       to,
       [

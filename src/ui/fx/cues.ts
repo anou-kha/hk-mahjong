@@ -57,7 +57,18 @@ export function cuesFor(log: readonly HandEvent[], start: number): FxCue[] {
 
 /** The big moment that ends a hand, from the point of view of `viewer`. */
 export type Finale =
-  | { kind: 'win'; winners: Seat[]; tile: TileId; selfDrawn: boolean; from: Seat | null; youWon: boolean; dealtIn: boolean; deltas: number[] }
+  | {
+      kind: 'win';
+      winners: Seat[];
+      tile: TileId;
+      selfDrawn: boolean;
+      from: Seat | null;
+      youWon: boolean;
+      dealtIn: boolean;
+      /** A limit hand: the rare event, with a choir. */
+      limit: boolean;
+      deltas: number[];
+    }
   | { kind: 'exhausted' };
 
 export function finaleFor(result: HandResult, log: readonly HandEvent[], viewer: Seat): Finale {
@@ -74,6 +85,7 @@ export function finaleFor(result: HandResult, log: readonly HandEvent[], viewer:
     from,
     youWon: winners.includes(viewer),
     dealtIn: !selfDrawn && from === viewer,
+    limit: result.wins.some((w) => !!w.score?.limit),
     deltas: result.deltas,
   };
 }

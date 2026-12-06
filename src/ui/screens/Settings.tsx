@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { DIFFICULTIES, type Settings } from '../../engine';
+import { sound } from '../sound/sound';
 import { DEFAULT_CONFIG, type AppConfig, type BotSpeed } from '../../app/config';
 
 interface SettingsScreenProps {
@@ -170,7 +171,12 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
         />
         <p className="muted small settings-note">Animations are always off if your system asks for reduced motion.</p>
 
-        <Check label="Sound effects" hint="Tile clacks, claim calls and win chimes." checked={draft.sound} onChange={(v) => set('sound', v)} />
+        <Check
+          label="Sound effects"
+          hint="Tile clacks, claim calls and win chimes; with full animations, gongs too (and dragons and thunder in Ridiculous Mode)."
+          checked={draft.sound}
+          onChange={(v) => set('sound', v)}
+        />
         <Field label="Volume">
           <input
             type="range"
@@ -180,6 +186,8 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
             value={draft.volume}
             disabled={!draft.sound}
             onChange={(e) => set('volume', +e.target.value)}
+            onPointerUp={(e) => sound.preview(+e.currentTarget.value)}
+            onKeyUp={(e) => sound.preview(+e.currentTarget.value)}
             aria-label="Volume"
           />
         </Field>

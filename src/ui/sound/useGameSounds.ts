@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { PlayerView } from '../../engine';
-import { cuesFor } from './cues';
+import { currentMotion } from '../motion/motion';
+import { cuesFor, type Cue } from './cues';
 import { sound } from './sound';
+
+const RESULT = new Set<Cue>(['winMine', 'winLimit', 'winOther', 'dealtIn', 'exhausted']);
 
 /** Play sounds for whatever happened since the last render (never replays history on load). */
 export function useGameSounds(view: PlayerView): void {
@@ -12,7 +15,11 @@ export function useGameSounds(view: PlayerView): void {
     const from = seen.current.count;
     seen.current.count = view.log.length;
     if (from >= view.log.length) return;
-    cuesFor({ me: view.seat, log: view.log, from, result: view.result }).forEach((cue, i) => sound.play(cue, i * 0.06));
+    // With full animations the finale plays the result sounds, in time with it.
+    const finale = currentMotion().level === 'full';
+    cuesFor({ me: view.seat, log: view.log, from, result: view.result })
+      .filter((cue) => !(finale && RESULT.has(cue)))
+      .forEach((cue, i) => sound.play(cue, i * 0.06));
   }, [view.log, view.handNumber, view.result, view.seat]);
 
   // A chime when you can claim the tile just discarded.

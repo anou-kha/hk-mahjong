@@ -6,6 +6,7 @@
  */
 
 import { currentMotion } from '../motion/motion';
+import { sound, type Big, type BigOptions } from '../sound/sound';
 import { Particles, type BurstOptions } from './particles';
 import { Theatre } from './theatre';
 
@@ -73,6 +74,16 @@ class Stage {
     this.runs.clear();
     this.particles.clear();
     this.theatre.clear();
+    sound.hush();
+  }
+
+  /**
+   * A big sound, `at` ms from now. Waiting sounds are cancelled by a skip,
+   * and playing ones fade out.
+   */
+  sfx(name: Big, at = 0, o: Omit<BigOptions, 'delay'> = {}): void {
+    if (at <= 0) sound.fx(name, o);
+    else this.after(at, () => sound.fx(name, o));
   }
 
   /** Time scaled for "Shorter big animations". */
@@ -103,6 +114,7 @@ class Stage {
     this.nodes.clear();
     this.particles.clear();
     this.theatre.clear();
+    sound.hush();
   }
 
   /** Run `fn` later, unless skipped first. */
