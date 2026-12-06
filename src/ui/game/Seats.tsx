@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { OpponentView } from '../../engine';
 import { formatPoints, WIND_CHARS, WIND_NAMES } from '../format';
+import { useCountUp } from '../motion/motion';
 import { Tile } from '../tiles/Tile';
 import { MeldList } from './TileGroups';
 
@@ -25,9 +26,16 @@ export function SeatHeader({ player, label, isDealer, active, status }: SeatHead
         </span>
       )}
       <span className="seat-status">{status}</span>
-      <span className={`seat-score${player.score < 0 ? ' neg' : ''}`}>{formatPoints(player.score)}</span>
+      <SeatScore score={player.score} />
     </div>
   );
+}
+
+/** A seat's running score; it counts to its new value when a hand is settled. */
+function SeatScore({ score }: { score: number }) {
+  const shown = Math.round(useCountUp(score, 1100, score));
+  const moving = shown !== score;
+  return <span className={`seat-score${shown < 0 ? ' neg' : ''}${moving ? ' counting' : ''}`}>{formatPoints(shown)}</span>;
 }
 
 interface OpponentPanelProps {
@@ -44,7 +52,11 @@ interface OpponentPanelProps {
 export function OpponentPanel({ player, label, isDealer, active, thinking, position }: OpponentPanelProps) {
   const orientation = position === 'top' ? 'top' : 'side';
   return (
-    <section className={`panel opponent ${orientation} at-${position}${active ? ' active' : ''}`} aria-label={`${label} player`}>
+    <section
+      className={`panel opponent ${orientation} at-${position}${active ? ' active' : ''}`}
+      aria-label={`${label} player`}
+      data-seat={player.seat}
+    >
       <SeatHeader player={player} label={label} isDealer={isDealer} active={active} status={thinking ? 'thinking…' : null} />
       <div className="opponent-tiles">
         {/* On small screens the face-down tiles collapse into this count. */}

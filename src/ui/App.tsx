@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { AppConfig } from '../app/config';
 import { GameSession, HUMAN_SEAT, type SessionOptions } from '../app/session';
 import { gameRecord, handRecord, recordGame, recordHand } from '../app/stats';
@@ -11,7 +11,7 @@ import { GuideScreen } from './screens/Guide';
 import { HoverMatch } from './tiles/HoverMatch';
 import { Landscape } from './art/Landscape';
 import { TileLabelContext } from './tiles/Tile';
-import { MotionContext } from './motion/motion';
+import { applyMotionSettings, MotionContext, type MotionSettings } from './motion/motion';
 import { sound } from './sound/sound';
 
 type Screen = 'home' | 'settings' | 'game' | 'stats' | 'guide';
@@ -46,10 +46,11 @@ export function App() {
     saveConfig(next);
   };
 
-  useEffect(() => {
-    if (config.animations) delete document.documentElement.dataset.motion;
-    else document.documentElement.dataset.motion = 'off';
-  }, [config.animations]);
+  const motion = useMemo<MotionSettings>(
+    () => ({ level: config.animationLevel, ridiculous: config.ridiculous, short: config.shortAnimations }),
+    [config.animationLevel, config.ridiculous, config.shortAnimations],
+  );
+  useLayoutEffect(() => applyMotionSettings(motion), [motion]);
 
   const start = (next: GameSession) => {
     session?.dispose();
@@ -83,7 +84,7 @@ export function App() {
   };
 
   return (
-    <MotionContext.Provider value={config.animations}>
+    <MotionContext.Provider value={motion}>
     <TileLabelContext.Provider value={config.showLabels}>
       <Landscape />
       <HoverMatch enabled={config.highlightMatches} />

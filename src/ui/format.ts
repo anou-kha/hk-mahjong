@@ -38,8 +38,13 @@ export function describeEvent(e: HandEvent, nameOf: (s: Seat) => string): string
     case 'win':
       return e.selfDrawn
         ? `${nameOf(e.seat)} won by self-draw`
-        : `${nameOf(e.seat)} won on ${nameOf(e.from!)}'s ${tileName(e.tile)}`;
+        : `${nameOf(e.seat)} won on ${possessive(nameOf(e.from!))} ${tileName(e.tile)}`;
     case 'exhausted':
       return 'The wall is empty: drawn hand';
   }
+}
+
+/** "Left's", or "your" for you. */
+function possessive(name: string): string {
+  return name === 'You' ? 'your' : `${name}'s`;
 }

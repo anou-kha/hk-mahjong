@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { Seat } from '../../engine';
 import type { PlayerView, TileId } from '../../engine';
 import { flyIn } from '../motion/flight';
 import { relationOf, WIND_CHARS, WIND_NAMES } from '../format';
@@ -36,6 +37,7 @@ export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardT
   }, [latestDiscard]);
 
   const low = view.phase === 'playing' && view.wallRemaining <= 10;
+  const turnAngle = useTurnAngle(activeSeat === null ? null : relationIndex(activeSeat, view.seat));
   return (
     <section className={`table${drop ? ` drop-${drop}` : ''}`} aria-label="Discards" ref={ref} data-drop-label="Drop to discard">
       {view.players.map((p) => {
@@ -44,6 +46,7 @@ export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardT
           <div
             key={p.seat}
             className={`pond-area ${AREA[rel]}${activeSeat === p.seat ? ' active' : ''}${p.discards.length > DENSE_AFTER[AREA[rel]] ? ' dense' : ''}`}
+            data-pond={p.seat}
           >
             <div className="pond-label">
               <span lang="zh" className="zh">
@@ -57,8 +60,11 @@ export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardT
         );
       })}
       <div className="table-center" aria-label="Round information">
-        <span className="round-wind" lang="zh" title={`${WIND_NAMES[view.prevailingWind]} round`}>
-          {WIND_CHARS[view.prevailingWind]}
+        <span className="turn-dial">
+          <span className={`turn-pointer${activeSeat === null ? ' idle' : ''}`} style={{ rotate: `${turnAngle}deg` }} aria-hidden="true" />
+          <span className="round-wind" lang="zh" title={`${WIND_NAMES[view.prevailingWind]} round`}>
+            {WIND_CHARS[view.prevailingWind]}
+          </span>
         </span>
         <div className="round-name">{WIND_NAMES[view.prevailingWind]} round</div>
         <div className="muted small">
@@ -76,4 +82,26 @@ export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardT
       </div>
     </section>
   );
+}
+
+/** 0 for you, 1 right, 2 across, 3 left. */
+function relationIndex(seat: Seat, me: Seat): number {
+  return (seat - me + 4) % 4;
+}
+
+/**
+ * The pointer's angle (0 = up, towards Across). It accumulates instead of
+ * wrapping, so it always swings the short way round, anticlockwise in play.
+ */
+function useTurnAngle(rel: number | null): number {
+  const angle = useRef<number | null>(null);
+  if (rel !== null) {
+    const target = 180 - 90 * rel;
+    if (angle.current === null) angle.current = target;
+    else {
+      const delta = ((((target - angle.current) % 360) + 540) % 360) - 180;
+      angle.current += delta;
+    }
+  }
+  return angle.current ?? 180;
 }

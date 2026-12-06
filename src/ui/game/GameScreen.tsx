@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { rememberOrigin } from '../motion/flight';
 import { Callouts } from '../motion/Callouts';
-import { Confetti } from '../motion/Confetti';
+import { FxLayer } from '../fx/FxLayer';
 import { sound } from '../sound/sound';
 import { useGameSounds } from '../sound/useGameSounds';
 import { claimAdvice, discardHint, type Action, type ClaimDecision, type ClaimHint, type DiscardHint, type PlayerView, type TileId } from '../../engine';
@@ -40,12 +40,11 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   const [reviewOpen, setReviewOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [dealing, setDealing] = useState(true);
-  const [confetti, setConfetti] = useState(false);
+  // A hand's closing sequence is playing; the result waits for it.
+  const [finale, setFinale] = useState(false);
   // Your arrangement of the hand (null: kept sorted) and where a drag is.
   const [handOrder, setHandOrder] = useState<HandOrder>(null);
   const [dragZone, setDragZone] = useState<DragZone>('none');
-  const confettiFor = useRef(-1);
-  const endConfetti = useCallback(() => setConfetti(false), []);
   const me = view.players[HUMAN_SEAT];
   const step = view.step;
   const myTurn = step?.type === 'discard' && step.seat === HUMAN_SEAT;
@@ -67,15 +66,6 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
     const t = setTimeout(() => setDealing(false), 1100);
     return () => clearTimeout(t);
   }, [state.handNumber]);
-
-  // Confetti when you win a hand (once per hand).
-  useEffect(() => {
-    const r = view.result;
-    if (r?.type === 'win' && r.wins.some((w) => w.seat === HUMAN_SEAT) && confettiFor.current !== state.handNumber) {
-      confettiFor.current = state.handNumber;
-      setConfetti(true);
-    }
-  }, [view.result, state.handNumber]);
 
   // Hints (on request, or every decision if enabled in settings): a discard on
   // your turn, or what to do with a tile you could claim.
@@ -159,9 +149,9 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
           activeSeat={step?.type === 'discard' ? step.seat : null}
           drop={myTurn && dragZone !== 'none' ? (dragZone === 'table' ? 'over' : 'ready') : null}
         />
-        <Callouts view={view} />
+        <Callouts view={view} holdScores={finale} />
 
-        <section className={`panel me${myTurn ? ' active' : ''}`} aria-label="Your hand">
+        <section className={`panel me${myTurn ? ' active' : ''}`} aria-label="Your hand" data-seat={HUMAN_SEAT}>
           <SeatHeader
             player={me}
             label={me.name}
@@ -212,7 +202,7 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
         hintPanel={<HintPanel hint={hint} claimHint={claimHint} available={myTurn || claiming} onRequest={requestHint} />}
       />
 
-      {handOver && !resultHidden && !reviewOpen && !showGameOver && (
+      {handOver && !finale && !resultHidden && !reviewOpen && !showGameOver && (
         <ResultModal
           view={view}
           state={state}
@@ -227,8 +217,8 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
       })()}
       {showGameOver && <GameOverModal state={state} onNewGame={onNewGame} onMenu={onMenu} onStats={onStats} />}
       {guideOpen && <GuideModal settings={view.settings} onClose={() => setGuideOpen(false)} />}
-      {confetti && <Confetti onDone={endConfetti} />}
-      {handOver && resultHidden && (
+      <FxLayer view={view} onFinale={setFinale} />
+      {handOver && !finale && resultHidden && (
         <div className="floating-bar">
           <span>Hand over.</span>
           <button className="btn primary small" onClick={() => setResultHidden(false)}>

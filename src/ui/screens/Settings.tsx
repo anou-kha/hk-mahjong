@@ -130,12 +130,45 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
           />
         </Field>
 
-        <Check
+        <Field
           label="Animations"
-          hint="Flying discards, shout-outs, win celebrations. Always off if your system asks for reduced motion."
-          checked={draft.animations}
-          onChange={(v) => set('animations', v)}
+          hint={
+            draft.animationLevel === 'off'
+              ? 'Nothing moves except the game itself.'
+              : draft.animationLevel === 'subtle'
+                ? 'Flying tiles, shout-outs and score counters; no celebrations.'
+                : 'Everything, including short sequences for wins and drawn hands. Click, tap or press Esc to skip them.'
+          }
+        >
+          <Segmented
+            value={draft.animationLevel}
+            options={[
+              ['off', 'Off'],
+              ['subtle', 'Subtle'],
+              ['full', 'Full'],
+            ]}
+            onChange={(v) => set('animationLevel', v)}
+          />
+        </Field>
+        <Check
+          label="Ridiculous Mode"
+          hint={
+            draft.animationLevel === 'full'
+              ? 'Dragons, phoenixes and golden lightning for the big moments. Looks only: rules and results are unchanged.'
+              : 'Needs animations set to Full.'
+          }
+          checked={draft.ridiculous}
+          disabled={draft.animationLevel !== 'full'}
+          onChange={(v) => set('ridiculous', v)}
         />
+        <Check
+          label="Shorter big animations"
+          hint="Play win and drawn-hand sequences at a brisker pace."
+          checked={draft.shortAnimations}
+          disabled={draft.animationLevel !== 'full'}
+          onChange={(v) => set('shortAnimations', v)}
+        />
+        <p className="muted small settings-note">Animations are always off if your system asks for reduced motion.</p>
 
         <Check label="Sound effects" hint="Tile clacks, claim calls and win chimes." checked={draft.sound} onChange={(v) => set('sound', v)} />
         <Field label="Volume">
@@ -208,14 +241,26 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function Check({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Check({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (v: boolean) => void;
+}) {
   return (
-    <label className="field check">
+    <label className={`field check${disabled ? ' disabled' : ''}`}>
       <div className="field-label">
         <span>{label}</span>
         {hint && <span className="muted small">{hint}</span>}
       </div>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }

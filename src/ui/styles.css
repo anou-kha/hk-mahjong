@@ -366,6 +366,9 @@ input[type='checkbox'] {
 .seat-score.neg {
   color: var(--crimson-300);
 }
+.seat-score.counting {
+  text-shadow: 0 0 10px rgb(246 220 138 / 70%);
+}
 
 .concealed-row {
   display: flex;
@@ -869,6 +872,15 @@ input[type='checkbox'] {
 }
 .field.check {
   cursor: pointer;
+}
+.field.check.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.settings-note {
+  margin: 0;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--border);
 }
 .field-label {
   display: flex;
@@ -1701,6 +1713,39 @@ kbd {
   height: 38px;
   font-size: 21px;
 }
+/* A gold pointer circling the round's seal, turned towards whoever is playing. */
+.turn-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 8px 0 9px;
+}
+.turn-pointer {
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1px dashed rgb(221 183 99 / 30%);
+  transition:
+    rotate 0.55s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.3s;
+  pointer-events: none;
+}
+.turn-pointer::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid var(--gold-400);
+  filter: drop-shadow(0 0 4px rgb(246 220 138 / 80%));
+}
+.turn-pointer.idle {
+  opacity: 0.35;
+}
 .table-center .round-name {
   margin-top: 2px;
   color: var(--gold-200);
@@ -2169,15 +2214,124 @@ kbd {
   }
 }
 
-/* Confetti canvas. */
-.confetti {
+/* ---------- Effects layer ---------- */
+/* One overlay above the board and below dialogs. It never takes clicks. */
+.fx-layer {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  width: 100vw;
-  height: 100vh;
+  z-index: 45;
+  overflow: hidden;
   pointer-events: none;
 }
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fx-ring {
+  position: absolute;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  box-shadow:
+    0 0 14px currentColor,
+    inset 0 0 10px currentColor;
+  will-change: transform, opacity;
+}
+
+/* Lettering for the big moments: the characters in gold, a line of English below. */
+.fx-banner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  text-align: center;
+  will-change: transform, opacity;
+}
+.fx-banner::before {
+  content: '';
+  position: absolute;
+  inset: -30% -40%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(8 20 16 / 68%), rgb(8 20 16 / 30%) 60%, transparent);
+}
+.fx-banner-zh {
+  padding: 0 0.1em;
+  background: linear-gradient(180deg, #fff6d0 0%, #f2d27a 38%, #c8902f 62%, #f6dc8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font: 900 clamp(64px, 11vw, 132px)/1.05 var(--font-zh-display);
+  letter-spacing: 0.06em;
+  filter: drop-shadow(0 3px 0 rgb(60 30 0 / 65%)) drop-shadow(0 0 18px rgb(246 200 90 / 45%));
+}
+.fx-banner-en {
+  color: var(--gold-200);
+  font: 600 clamp(15px, 2vw, 22px)/1.2 var(--font-display);
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 70%);
+}
+.fx-banner.crimson .fx-banner-zh {
+  background-image: linear-gradient(180deg, #ffd9b0 0%, #f0643f 40%, #a3121c 70%, #f6b26b 100%);
+  filter: drop-shadow(0 3px 0 rgb(50 0 0 / 70%)) drop-shadow(0 0 20px rgb(240 80 50 / 50%));
+}
+.fx-banner.quiet .fx-banner-zh {
+  background: none;
+  color: var(--gold-200);
+  font-weight: 700;
+  font-size: clamp(48px, 7vw, 84px);
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 60%));
+  opacity: 0.92;
+}
+.fx-banner.quiet .fx-banner-en {
+  letter-spacing: 0.18em;
+}
+.fx-banner.small .fx-banner-zh {
+  font-size: clamp(34px, 5vw, 52px);
+}
+.fx-banner.small .fx-banner-en {
+  font-size: clamp(12px, 1.4vw, 15px);
+}
+.fx-banner.small::before {
+  inset: -40% -30%;
+}
+
+/* A bank of mist that drifts across a drawn hand. */
+.fx-mist {
+  position: absolute;
+  inset: 15% -25%;
+  background:
+    radial-gradient(ellipse 30% 22% at 25% 45%, rgb(240 236 225 / 30%), transparent),
+    radial-gradient(ellipse 34% 18% at 60% 60%, rgb(240 236 225 / 26%), transparent),
+    radial-gradient(ellipse 26% 20% at 82% 38%, rgb(240 236 225 / 22%), transparent);
+  will-change: transform, opacity;
+}
+
+.fx-skip {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  padding: 5px 14px;
+  border: 1px solid rgb(221 183 99 / 45%);
+  border-radius: 999px;
+  background: rgb(8 20 16 / 70%);
+  color: var(--gold-200);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  transform: translateX(-50%);
+  animation: fx-skip-in 0.3s 0.5s both;
+}
+@keyframes fx-skip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
 
 /* Motion off: the setting, or the system preference. */
 :root[data-motion='off'] *,
@@ -2444,8 +2598,18 @@ html {
   .table-center .round-wind {
     width: 24px;
     height: 24px;
-    border-radius: 6px;
     font-size: 14px;
+  }
+  .turn-dial {
+    margin: 5px 0 6px;
+  }
+  .turn-pointer {
+    inset: -6px;
+  }
+  .turn-pointer::before {
+    top: -4px;
+    margin-left: -4px;
+    border-width: 0 4px 6px;
   }
   .table-center .round-name {
     font-size: 12px;

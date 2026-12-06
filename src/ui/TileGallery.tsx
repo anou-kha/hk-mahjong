@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Confetti } from './motion/Confetti';
+import { FxStage } from './fx/FxLayer';
+import { CONFETTI, fx, GOLD } from './fx/stage';
 import { Tile, type TileSize } from './tiles/Tile';
 
 /** Developer page (open with #tiles): every tile face at every size. */
@@ -12,13 +12,20 @@ export function TileGallery() {
     ['Flowers & seasons', [34, 35, 36, 37, 38, 39, 40, 41]],
   ];
   const sizes: TileSize[] = ['lg', 'md', 'sm'];
-  const [confetti, setConfetti] = useState(false);
   return (
     <div className="gallery">
-      <button className="btn" onClick={() => setConfetti(true)}>
-        Test confetti
+      <FxStage />
+      <button
+        className="btn"
+        onClick={(e) => {
+          const at = { x: e.clientX, y: e.clientY };
+          fx.ring(at, { colour: 'var(--gold-300)', size: 160 });
+          fx.burst(at, { count: 30, shape: 'spark', colours: GOLD, speed: [140, 320], life: [0.4, 0.9], size: [1.5, 2.8], drag: 0.04 });
+          fx.burst({ x: innerWidth / 2, y: -10 }, { count: 80, shape: 'paper', colours: CONFETTI, speed: [60, 220], angle: Math.PI / 2, spread: 0.9, life: [1.8, 2.8], size: [6, 10], gravity: 260, drag: 0.5, sway: 40, area: { w: innerWidth, h: 10 }, stagger: 500 });
+        }}
+      >
+        Test effects
       </button>
-      {confetti && <Confetti onDone={() => setConfetti(false)} />}
       {groups.map(([name, kinds]) => (
         <section key={name}>
           <h2>{name}</h2>

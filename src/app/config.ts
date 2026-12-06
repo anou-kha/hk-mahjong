@@ -1,5 +1,8 @@
 import { DEFAULT_SETTINGS, type Difficulty, type Settings } from '../engine';
 
+/** How much decorative motion to show (always none if the system asks for reduced motion). */
+export type AnimationLevel = 'off' | 'subtle' | 'full';
+
 /** Everything the player can configure: table rules plus app preferences. */
 export interface AppConfig {
   settings: Settings;
@@ -13,10 +16,17 @@ export interface AppConfig {
   autoHint: boolean;
   /** Hovering a tile highlights every visible copy of it. */
   highlightMatches: boolean;
-  /** Colour theme: follow the system, or force light/dark. */
+  /** Colour theme: follow the system, or force Day/Night. */
   theme: 'system' | 'light' | 'dark';
-  /** Decorative animations (always off if the system asks for reduced motion). */
-  animations: boolean;
+  /** Decorative animations: off, the essentials, or everything. */
+  animationLevel: AnimationLevel;
+  /**
+   * Ridiculous Mode: big events summon dragons, phoenixes and gold lightning.
+   * Purely visual: it never changes rules, turns or outcomes.
+   */
+  ridiculous: boolean;
+  /** Play the big sequences at a brisker pace. */
+  shortAnimations: boolean;
   /** Sound effects, and their volume (0-1). */
   sound: boolean;
   volume: number;
@@ -40,17 +50,25 @@ export const DEFAULT_CONFIG: AppConfig = {
   autoHint: false,
   highlightMatches: true,
   theme: 'system',
-  animations: true,
+  animationLevel: 'full',
+  ridiculous: false,
+  shortAnimations: false,
   sound: true,
   volume: 0.6,
   playerName: 'You',
 };
 
+/** An older saved config: before animation levels there was an on/off switch. */
+type StoredConfig = Partial<AppConfig> & { animations?: boolean };
+
 /** Fill in fields missing from an older saved config. */
-export function normaliseConfig(partial: Partial<AppConfig> | null | undefined): AppConfig {
+export function normaliseConfig(partial: StoredConfig | null | undefined): AppConfig {
+  const { animations, ...rest } = partial ?? {};
+  const level: AnimationLevel = rest.animationLevel ?? (animations === false ? 'off' : DEFAULT_CONFIG.animationLevel);
   return {
     ...DEFAULT_CONFIG,
-    ...partial,
-    settings: { ...DEFAULT_SETTINGS, ...partial?.settings },
+    ...rest,
+    animationLevel: level,
+    settings: { ...DEFAULT_SETTINGS, ...rest.settings },
   };
 }
