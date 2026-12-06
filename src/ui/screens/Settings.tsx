@@ -123,8 +123,8 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
             value={draft.theme}
             options={[
               ['system', 'System'],
-              ['light', 'Light'],
-              ['dark', 'Dark'],
+              ['light', 'Day'],
+              ['dark', 'Night'],
             ]}
             onChange={(v) => set('theme', v)}
           />

@@ -244,7 +244,15 @@ export const TileSvg = memo(function TileSvg({ kind, showLabel }: TileSvgProps) 
   const showCorner = label && (showLabel || kind! >= 34);
   return (
     <svg viewBox="0 0 60 80" className="tile-svg" aria-hidden="true">
-      <rect x={0.5} y={0.5} width={59} height={79} rx={7} className={kind === null ? 'tile-back-edge' : 'tile-edge'} />
+      {kind === null ? (
+        <rect x={0.5} y={0.5} width={59} height={79} rx={7} className="tile-back-edge" />
+      ) : (
+        <>
+          {/* Hong Kong tiles: an ivory face bonded to a jade back. */}
+          <rect x={0.5} y={0.5} width={59} height={79} rx={7} className="tile-slab" />
+          <rect x={0.5} y={0.5} width={59} height={77.2} rx={7} className="tile-edge" />
+        </>
+      )}
       <rect x={0.5} y={0.5} width={59} height={75} rx={7} className={kind === null ? 'tile-back' : 'tile-face'} />
       {kind === null ? (
         <rect x={8} y={8} width={44} height={60} rx={4} className="tile-back-inlay" />
@@ -266,3 +274,21 @@ export const TileSvg = memo(function TileSvg({ kind, showLabel }: TileSvgProps) 
     </svg>
   );
 });
+
+/**
+ * Shared paint for every tile, rendered once per page: the ivory face catches
+ * the light from the top left. Tiles fall back to a flat colour without it.
+ */
+export function TileDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="tile-face-grad" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--tile-face)' }} />
+          <stop offset="0.55" style={{ stopColor: 'var(--tile-face)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--tile-face-lo)' }} />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}

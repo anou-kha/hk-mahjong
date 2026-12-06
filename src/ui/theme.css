@@ -1,0 +1,437 @@
+/* =====================================================================
+   Theme: Hong Kong mahjong meets the imperial court.
+   Jade felt, ivory tiles, polished dark wood and restrained gold; crimson
+   only for moments that matter. Two moods share the same table:
+   Day (ivory paper under a misty sky) and Night (black lacquer, moonlight).
+   ===================================================================== */
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('./fonts/cormorant-garamond.woff') format('woff');
+  font-weight: 300 700;
+  font-display: swap;
+}
+/* Only the decorative characters listed in fonts/README.md. */
+@font-face {
+  font-family: 'HK Serif TC';
+  src: url('./fonts/noto-serif-tc-decor.woff') format('woff');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  /* ---- Palette (fixed in both moods) ---- */
+  --jade-950: #06201a;
+  --jade-900: #0a2e25;
+  --jade-800: #0e3d31;
+  --jade-700: #12513f;
+  --jade-600: #176a52;
+  --jade-500: #1f8566;
+  --jade-400: #3aa383;
+  --jade-200: #a9d8c4;
+  --jade-100: #dcefe6;
+
+  --ivory-50: #fffaf0;
+  --ivory-100: #f8f0de;
+  --ivory-200: #ecdfc4;
+  --ivory-300: #d9c69f;
+
+  --gold-200: #f6e3a8;
+  --gold-300: #ecd08a;
+  --gold-400: #ddb763;
+  --gold-500: #c79a42;
+  --gold-600: #a67b28;
+  --gold-700: #7a5819;
+
+  --wood-950: #140b07;
+  --wood-900: #20120b;
+  --wood-800: #2e1a10;
+  --wood-700: #422616;
+  --wood-600: #5a351f;
+  --wood-500: #74462a;
+
+  --crimson-700: #7d1020;
+  --crimson-600: #a3172b;
+  --crimson-500: #c0272d;
+  --crimson-300: #e8756a;
+
+  --silver: #e4ebe8;
+
+  /* Metallic gold, for lines, rims and lettering. */
+  --gold-sheen: linear-gradient(180deg, var(--gold-200) 0%, var(--gold-400) 38%, var(--gold-600) 62%, var(--gold-300) 100%);
+  --gold-line: linear-gradient(90deg, transparent, var(--gold-500) 12%, var(--gold-300) 50%, var(--gold-500) 88%, transparent);
+
+  /* ---- The table (the same in both moods: it's a physical object) ---- */
+  --felt-hi: #17604b;
+  --felt: #0f4b3a;
+  --felt-lo: #0a3529;
+  --on-felt: #f3ead4;
+  --on-felt-muted: rgb(243 234 212 / 68%);
+  --felt-plaque: rgb(4 22 17 / 34%);
+  --felt-plaque-border: rgb(221 183 99 / 30%);
+
+  /* ---- Type ---- */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Cormorant', Garamond, 'Times New Roman', serif;
+  --font-zh-display: 'HK Serif TC', 'Noto Serif TC', 'Songti TC', 'PMingLiU', 'MingLiU', serif;
+
+  --radius: 10px;
+  /* Discards scale with the window height so they stay readable */
+  --discard-w: clamp(28px, 5.4vh, 50px);
+
+  /* Tiles: ivory faces on a jade back, as real Hong Kong sets are. */
+  --tile-face: #fffaf0;
+  --tile-face-lo: #f1e6cc;
+  --tile-border: #c2b08a;
+  --tile-edge: #e9dcc0;
+  --tile-slab: #176a52;
+  /* Face-down: a brighter jade than the felt, over the ivory layer. */
+  --tile-back: #1d8f6b;
+  --tile-back-edge: #e3d5b4;
+  --tile-back-inlay: #5cbf9b;
+
+  /* Matching-tile highlight on hover */
+  --match: #2f6fdb;
+  --match-soft: #e4edff;
+  --match-glow: rgb(47 111 219 / 45%);
+
+  /* ---- Day (default) ---- */
+  color-scheme: light;
+  --gold-lettering: linear-gradient(180deg, #c99a3e 0%, #8c6216 52%, #b0842c 100%);
+  --bg: #e9e4d4;
+  --panel: #fbf6ea;
+  --panel-2: #f3ebd8;
+  --panel-glass: rgb(251 246 234 / 90%);
+  --border: #e3d6b9;
+  --border-strong: #cdb98e;
+  --text: #221c14;
+  --muted: #6e6452;
+  --accent: var(--jade-600);
+  --accent-strong: var(--jade-700);
+  --accent-soft: #e1eee5;
+  --gold: var(--gold-600);
+  --gold-soft: #f7ebcd;
+  --gold-border: #e2c98b;
+  --danger: var(--crimson-600);
+  --danger-soft: #f8e1dc;
+  --info-soft: #e8ecf3;
+  --track: rgb(60 40 10 / 10%);
+  --backdrop: rgb(20 14 6 / 45%);
+  --hover: rgb(80 55 15 / 7%);
+  --shadow: 0 1px 2px rgb(40 28 10 / 10%), 0 4px 14px rgb(40 28 10 / 10%);
+  --shadow-lg: 0 18px 50px rgb(30 20 5 / 28%);
+
+  /* Chart tokens (validated: scripts in the dataviz skill) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-neg: #ec4647;
+  --chart-grid: #e7e0cf;
+  --chart-axis: #c4b896;
+  --ink-2: #665c4c;
+
+  /* Landscape */
+  --sky-top: #efe6cf;
+  --sky-mid: #ece6d3;
+  --sky-low: #dfe3d6;
+  --sun: #d0473a;
+  --sun-opacity: 0.55;
+  --ridge-far: #9fb3ad;
+  --ridge-mid: #6f8b83;
+  --ridge-near: #3d5a52;
+  --ridge-front: #22392f;
+  --mist: #f4efe1;
+  --cloud-line: rgb(167 123 40 / 45%);
+  --cloud-fill: rgb(255 250 238 / 70%);
+}
+
+/* ---- Night: black lacquer and moonlight ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --gold-lettering: var(--gold-sheen);
+    --bg: #0a1512;
+    --panel: #121d19;
+    --panel-2: #192722;
+    --panel-glass: rgb(18 29 25 / 90%);
+    --border: #2a3a33;
+    --border-strong: #3d5147;
+    --text: #efe7d4;
+    --muted: #a99f8a;
+    --accent: #2c9573;
+    --accent-strong: #46b28e;
+    --accent-soft: #173a2f;
+    --gold: var(--gold-400);
+    --gold-soft: #322819;
+    --gold-border: #6a5428;
+    --danger: #ee7b6d;
+    --danger-soft: #3f1f1c;
+    --info-soft: #1c2840;
+    --track: rgb(255 255 255 / 10%);
+    --backdrop: rgb(0 0 0 / 60%);
+    --hover: rgb(255 240 200 / 7%);
+    --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 4px 14px rgb(0 0 0 / 30%);
+    --shadow-lg: 0 18px 50px rgb(0 0 0 / 55%);
+
+    --tile-face: #f6eedb;
+    --tile-face-lo: #e3d5b4;
+    --tile-border: #a99772;
+    --tile-edge: #d6c6a2;
+
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-neg: #eb6263;
+    --chart-grid: #2a3a33;
+    --chart-axis: #4a5852;
+    --ink-2: #a9a08c;
+
+    --match: #6fa0ff;
+    --match-soft: #dfe9ff;
+    --match-glow: rgb(111 160 255 / 55%);
+
+    --sky-top: #050c10;
+    --sky-mid: #0b1d1f;
+    --sky-low: #10292a;
+    --sun: #f1e6c2;
+    --sun-opacity: 0.85;
+    --ridge-far: #1d3936;
+    --ridge-mid: #15302c;
+    --ridge-near: #0d2320;
+    --ridge-front: #071512;
+    --mist: #1b3532;
+    --cloud-line: rgb(221 183 99 / 30%);
+    --cloud-fill: rgb(20 40 38 / 60%);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --gold-lettering: var(--gold-sheen);
+  --bg: #0a1512;
+  --panel: #121d19;
+  --panel-2: #192722;
+  --panel-glass: rgb(18 29 25 / 90%);
+  --border: #2a3a33;
+  --border-strong: #3d5147;
+  --text: #efe7d4;
+  --muted: #a99f8a;
+  --accent: #2c9573;
+  --accent-strong: #46b28e;
+  --accent-soft: #173a2f;
+  --gold: var(--gold-400);
+  --gold-soft: #322819;
+  --gold-border: #6a5428;
+  --danger: #ee7b6d;
+  --danger-soft: #3f1f1c;
+  --info-soft: #1c2840;
+  --track: rgb(255 255 255 / 10%);
+  --backdrop: rgb(0 0 0 / 60%);
+  --hover: rgb(255 240 200 / 7%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 4px 14px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 18px 50px rgb(0 0 0 / 55%);
+
+  --tile-face: #f6eedb;
+  --tile-face-lo: #e3d5b4;
+  --tile-border: #a99772;
+  --tile-edge: #d6c6a2;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-neg: #eb6263;
+  --chart-grid: #2a3a33;
+  --chart-axis: #4a5852;
+  --ink-2: #a9a08c;
+
+  --match: #6fa0ff;
+  --match-soft: #dfe9ff;
+  --match-glow: rgb(111 160 255 / 55%);
+
+  --sky-top: #050c10;
+  --sky-mid: #0b1d1f;
+  --sky-low: #10292a;
+  --sun: #f1e6c2;
+  --sun-opacity: 0.85;
+  --ridge-far: #1d3936;
+  --ridge-mid: #15302c;
+  --ridge-near: #0d2320;
+  --ridge-front: #071512;
+  --mist: #1b3532;
+  --cloud-line: rgb(221 183 99 / 30%);
+  --cloud-fill: rgb(20 40 38 / 60%);
+}
+
+/* ---------- Base ---------- */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+#root {
+  position: relative;
+  isolation: isolate;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Headings: an elegant serif. Gameplay text stays in the readable sans. */
+h1,
+h2,
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+h1 {
+  font-size: 34px;
+}
+
+/* Decorative Chinese: a serif face, only for the characters it carries. */
+.zh-display {
+  font-family: var(--font-zh-display);
+  font-weight: 800;
+}
+
+/* Gold lettering. */
+.gold-text {
+  background: var(--gold-lettering);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Ornaments ---------- */
+/* A gold rule with a small lozenge at its centre. */
+.gold-rule {
+  position: relative;
+  height: 1px;
+  margin: 14px auto;
+  background: var(--gold-line);
+}
+.gold-rule::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--gold-400);
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+/* ---------- Landscape ---------- */
+.landscape {
+  --px: 0;
+  --py: 0;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-low) 100%);
+  pointer-events: none;
+}
+.ls-layer {
+  position: absolute;
+  inset: -3%;
+  transform: translate3d(calc(var(--px) * var(--depth, 0) * -1px), calc(var(--py) * var(--depth, 0) * -0.5px), 0);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.ls-drift {
+  position: absolute;
+  inset: 0;
+}
+.ls-drift > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ls-sun {
+  mix-blend-mode: normal;
+}
+/* A band of mist between the far and middle ridges. */
+.ls-mist-band .ls-drift {
+  inset: 52% -10% 20% -10%;
+  background:
+    radial-gradient(ellipse 40% 60% at 20% 50%, var(--mist), transparent 70%),
+    radial-gradient(ellipse 35% 55% at 65% 40%, var(--mist), transparent 70%),
+    radial-gradient(ellipse 30% 50% at 95% 60%, var(--mist), transparent 70%);
+  opacity: 0.85;
+}
+.ls-mist-low {
+  inset: auto 0 0;
+  height: 30%;
+  background: linear-gradient(180deg, transparent, var(--mist) 85%);
+  opacity: 0.7;
+  transform: none;
+}
+@keyframes drift {
+  from {
+    transform: translateX(-2.5%);
+  }
+  to {
+    transform: translateX(2.5%);
+  }
+}
+.drift-slow {
+  animation: drift 48s ease-in-out infinite alternate;
+}
+.drift-clouds {
+  animation: drift 70s ease-in-out infinite alternate-reverse;
+}
+
+/* Stars only at night. */
+.ls-stars circle {
+  fill: #f4ecd2;
+}
+.ls-stars {
+  opacity: var(--stars, 0);
+}
+:root[data-theme='dark'] .ls-stars {
+  --stars: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .ls-stars {
+    --stars: 1;
+  }
+}
+
+/* Gold motes rising slowly through the air. */
+.ls-motes {
+  position: absolute;
+  inset: 0;
+}
+.ls-motes span {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-200), rgb(221 183 99 / 0%) 70%);
+  box-shadow: 0 0 6px rgb(236 208 138 / 60%);
+  opacity: 0;
+  animation: mote 20s linear infinite;
+}
+@keyframes mote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(30px, -240px, 0);
+  }
+}

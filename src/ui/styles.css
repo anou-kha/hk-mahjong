@@ -1,180 +1,3 @@
-/* ---------- Tokens ---------- */
-:root {
-  --bg: #eef1ed;
-  --panel: #ffffff;
-  --panel-2: #f6f8f5;
-  --border: #dde3dc;
-  --border-strong: #c7d0c6;
-  --text: #1c2420;
-  --muted: #64706a;
-  --accent: #0d7a5f;
-  --accent-strong: #09624c;
-  --accent-soft: #e0f1ea;
-  --gold: #b7791f;
-  --gold-soft: #fdf3dc;
-  --danger: #b42318;
-  --danger-soft: #fde8e6;
-  --info-soft: #e7eefb;
-
-  /* Chart tokens (validated: scripts in the dataviz skill) */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-neg: #ec4647;
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
-  --ink-2: #666666;
-
-  /* Matching-tile highlight on hover */
-  --match: #2f6fdb;
-  --match-soft: #e4edff;
-  --match-glow: rgb(47 111 219 / 45%);
-
-  /* The shared table */
-  --felt: #e3ece6;
-  --felt-border: #cddbd1;
-  --pond-bg: rgb(255 255 255 / 45%);
-  --gold-border: #ecd9a6;
-  --track: rgb(0 0 0 / 8%);
-  --backdrop: rgb(15 25 20 / 35%);
-  --hover: rgb(0 0 0 / 5%);
-  /* Discards scale with the window height so they stay readable */
-  --discard-w: clamp(28px, 5.4vh, 50px);
-
-  --tile-face: #fffdf7;
-  --tile-border: #c9bea6;
-  --tile-edge: #dccfb6;
-  --tile-back: #12795d;
-  --tile-back-edge: #0b5442;
-  --tile-back-inlay: #2a9576;
-
-  --radius: 10px;
-  --shadow: 0 1px 2px rgb(20 30 25 / 6%), 0 2px 8px rgb(20 30 25 / 5%);
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-}
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font: 14px/1.45 var(--font);
-  -webkit-font-smoothing: antialiased;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-}
-
-/* ---------- Dark theme: follows the OS unless a theme is chosen in Settings ---------- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-  color-scheme: dark;
-  --bg: #111714;
-  --panel: #1b2420;
-  --panel-2: #222d28;
-  --border: #2c3833;
-  --border-strong: #3c4a44;
-  --text: #e6ece8;
-  --muted: #9aa8a1;
-  --accent: #1a8f6c;
-  --accent-strong: #24a87f;
-  --accent-soft: #163a2f;
-  --gold: #e3ad52;
-  --gold-soft: #3a3020;
-  --gold-border: #5a4a2a;
-  --danger: #f07a70;
-  --danger-soft: #42221f;
-  --info-soft: #1c2840;
-
-  /* Tiles stay ivory (they're physical tiles), just less glaring. */
-  --tile-face: #f1ecdd;
-  --tile-border: #a89c83;
-  --tile-edge: #b3a585;
-  --tile-back: #157257;
-  --tile-back-edge: #0c4d3c;
-  --tile-back-inlay: #2a8f72;
-
-  /* Chart steps for the dark surface (validated against #1b2420). */
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-neg: #eb6263;
-  --chart-grid: #2c3833;
-  --chart-axis: #4a5852;
-  --ink-2: #a3b0aa;
-
-  --match: #6fa0ff;
-  --match-soft: #dfe9ff;
-  --match-glow: rgb(111 160 255 / 55%);
-
-  --felt: #16211b;
-  --felt-border: #24342b;
-  --pond-bg: rgb(255 255 255 / 4%);
-  --track: rgb(255 255 255 / 10%);
-  --backdrop: rgb(0 0 0 / 55%);
-  --hover: rgb(255 255 255 / 6%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 25%);
-  }
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #111714;
-  --panel: #1b2420;
-  --panel-2: #222d28;
-  --border: #2c3833;
-  --border-strong: #3c4a44;
-  --text: #e6ece8;
-  --muted: #9aa8a1;
-  --accent: #1a8f6c;
-  --accent-strong: #24a87f;
-  --accent-soft: #163a2f;
-  --gold: #e3ad52;
-  --gold-soft: #3a3020;
-  --gold-border: #5a4a2a;
-  --danger: #f07a70;
-  --danger-soft: #42221f;
-  --info-soft: #1c2840;
-
-  /* Tiles stay ivory (they're physical tiles), just less glaring. */
-  --tile-face: #f1ecdd;
-  --tile-border: #a89c83;
-  --tile-edge: #b3a585;
-  --tile-back: #157257;
-  --tile-back-edge: #0c4d3c;
-  --tile-back-inlay: #2a8f72;
-
-  /* Chart steps for the dark surface (validated against #1b2420). */
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-neg: #eb6263;
-  --chart-grid: #2c3833;
-  --chart-axis: #4a5852;
-  --ink-2: #a3b0aa;
-
-  --match: #6fa0ff;
-  --match-soft: #dfe9ff;
-  --match-glow: rgb(111 160 255 / 55%);
-
-  --felt: #16211b;
-  --felt-border: #24342b;
-  --pond-bg: rgb(255 255 255 / 4%);
-  --track: rgb(255 255 255 / 10%);
-  --backdrop: rgb(0 0 0 / 55%);
-  --hover: rgb(255 255 255 / 6%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 25%);
-}
-
 /* ---------- Tiles ---------- */
 .tile {
   --tw: 38px;
@@ -186,7 +9,12 @@ button {
   background: none;
   line-height: 0;
   vertical-align: middle;
-  transition: transform 0.12s ease, opacity 0.2s;
+  /* A tile sits on the table: a contact shadow plus a soft cast shadow. */
+  border-radius: calc(var(--tw) * 0.12);
+  box-shadow:
+    0 1px 1px rgb(20 12 0 / 28%),
+    0 calc(var(--tw) * 0.06) calc(var(--tw) * 0.14) calc(var(--tw) * -0.03) rgb(10 6 0 / 32%);
+  transition: transform 0.12s ease, opacity 0.2s, box-shadow 0.15s;
 }
 .tile-xs {
   --tw: 22px;
@@ -207,13 +35,18 @@ button {
   height: auto;
 }
 .tile-face {
-  fill: var(--tile-face);
+  fill: url(#tile-face-grad) var(--tile-face);
   stroke: var(--tile-border);
   stroke-width: 1;
 }
 .tile-edge {
   fill: var(--tile-edge);
   stroke: var(--tile-border);
+  stroke-width: 1;
+}
+.tile-slab {
+  fill: var(--tile-slab);
+  stroke: var(--jade-800);
   stroke-width: 1;
 }
 .tile-back {
@@ -244,10 +77,13 @@ button {
 .tile.selected,
 .tile.selected:hover {
   transform: translateY(-12px);
+  box-shadow:
+    0 1px 1px rgb(20 12 0 / 20%),
+    0 12px 16px -6px rgb(10 6 0 / 40%);
 }
 .tile.selected .tile-face {
-  stroke: var(--accent);
-  stroke-width: 3;
+  stroke: var(--gold-500);
+  stroke-width: 3.2;
 }
 .tile.highlight .tile-face {
   fill: #fff4d1;
@@ -304,6 +140,7 @@ h3 {
   line-height: 1.2;
 }
 
+/* Panels: ivory paper by day, black lacquer by night, edged in gold. */
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -314,16 +151,25 @@ h3 {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .panel.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 3px rgb(221 183 99 / 28%), var(--shadow);
 }
+/* Section titles: spaced serif capitals in gold, trailing a fine rule. */
 .panel-title {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--gold);
+  font: 700 13px/1 var(--font-display);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted);
+}
+.panel-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-border), transparent);
 }
 
 /* ---------- Buttons and controls ---------- */
@@ -332,46 +178,72 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--panel);
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  color: var(--text);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 1px 2px rgb(0 0 0 / 12%);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    filter 0.15s,
+    transform 0.1s;
 }
 .btn:hover:not(:disabled) {
-  background: var(--panel-2);
+  border-color: var(--gold-500);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--gold-400);
   outline-offset: 2px;
 }
 .btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* Jade, rimmed in gold. */
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  border-color: var(--gold-500);
+  background: linear-gradient(180deg, var(--jade-500), var(--jade-700));
+  color: var(--ivory-50);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 25%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 0 0 1px rgb(0 0 0 / 12%),
+    0 2px 6px rgb(6 40 30 / 30%);
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  border-color: var(--gold-300);
+  filter: brightness(1.08);
 }
+/* Winning: crimson lacquer. */
 .btn.win {
-  background: #c0352b;
-  border-color: #c0352b;
-  color: #fff;
+  border-color: var(--gold-400);
+  background: linear-gradient(180deg, var(--crimson-500), var(--crimson-700));
+  color: var(--ivory-50);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 30%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 2px 8px rgb(110 10 20 / 35%);
 }
 .btn.win:hover:not(:disabled) {
-  background: #a12a21;
+  filter: brightness(1.1);
 }
 .btn.ghost {
-  background: transparent;
   border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 .btn.ghost:hover:not(:disabled) {
+  border-color: transparent;
   background: var(--hover);
 }
 .btn.small {
@@ -381,8 +253,8 @@ h3 {
 .btn.big {
   flex-direction: column;
   gap: 0;
-  padding: 12px 20px;
-  font-size: 16px;
+  padding: 12px 22px;
+  font-size: 17px;
 }
 .buttons {
   display: flex;
@@ -396,79 +268,103 @@ input[type='text'] {
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--panel);
+  color: var(--text);
   font: inherit;
+}
+select:focus-visible,
+input[type='text']:focus-visible {
+  outline: 2px solid var(--gold-400);
+  outline-offset: 1px;
+}
+input[type='checkbox'],
+input[type='range'] {
+  accent-color: var(--accent);
 }
 input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
 }
 .segmented {
   display: inline-flex;
+  overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  overflow: hidden;
+  background: var(--panel);
 }
 .segmented button {
   padding: 6px 12px;
   border: 0;
   border-left: 1px solid var(--border);
-  background: var(--panel);
+  background: transparent;
   cursor: pointer;
 }
 .segmented button:first-child {
   border-left: 0;
 }
 .segmented button.on {
-  background: var(--accent);
-  color: #fff;
+  background: linear-gradient(180deg, var(--jade-500), var(--jade-700));
+  color: var(--ivory-50);
+  box-shadow: inset 0 0 0 1px var(--gold-500);
 }
 
 /* ---------- Game layout ---------- */
 .game {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 12px;
+  gap: 14px;
   height: 100vh;
   padding: 12px;
 }
 
+/* Seats sit on the felt: ivory lettering, gold accents. */
 .seat-header {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--on-felt);
   font-weight: 600;
 }
 .wind-badge {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font: 700 15px 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--gold-500);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--jade-600), var(--jade-900));
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 25%),
+    0 1px 3px rgb(0 0 0 / 35%);
+  color: var(--gold-200);
+  font: 800 15px/1 var(--font-zh-display);
 }
 .dealer-badge {
-  padding: 1px 7px;
+  padding: 1px 8px;
+  border: 1px solid var(--gold-500);
   border-radius: 999px;
-  background: var(--gold-soft);
-  color: var(--gold);
+  background: linear-gradient(180deg, rgb(221 183 99 / 30%), rgb(166 123 40 / 25%));
+  color: var(--gold-200);
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.04em;
 }
 .seat-status {
-  color: var(--muted);
+  color: var(--on-felt-muted);
   font-size: 12px;
   font-weight: 400;
   font-style: italic;
 }
 .seat-score {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
+  color: var(--gold-200);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .seat-score.neg {
-  color: var(--danger);
+  color: var(--crimson-300);
 }
 
 .concealed-row {
@@ -491,25 +387,31 @@ input[type='checkbox'] {
   align-items: flex-end;
 }
 
+/* The round's wind: a jade seal ringed in gold. */
 .round-wind {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 28px;
-  font-weight: 700;
+  border: 1.5px solid var(--gold-400);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--jade-500), var(--jade-900));
+  box-shadow:
+    inset 0 0 0 3px rgb(0 0 0 / 22%),
+    0 0 0 3px rgb(221 183 99 / 18%),
+    0 2px 8px rgb(0 0 0 / 40%);
+  color: var(--gold-200);
+  font: 800 28px/1 var(--font-zh-display);
 }
 .round-name {
+  font-family: var(--font-display);
   font-weight: 700;
 }
 .wall-meter-label {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
   color: var(--muted);
+  font-size: 13px;
 }
 .wall-meter-label strong {
   color: var(--text);
@@ -518,16 +420,15 @@ input[type='checkbox'] {
 .meter {
   height: 6px;
   margin-top: 4px;
-  border-radius: 3px;
-  background: var(--panel-2);
   overflow: hidden;
+  border-radius: 3px;
+  background: var(--track);
 }
 .meter-fill {
   height: 100%;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--gold-600), var(--gold-300));
   transition: width 0.3s;
 }
-
 
 .panel.me {
   padding-bottom: 8px;
@@ -543,6 +444,25 @@ input[type='checkbox'] {
   display: flex;
   align-items: flex-end;
   gap: 2px;
+  isolation: isolate; /* keeps the rack below the tiles but above the felt */
+}
+/* Your tiles stand on a polished wooden rack. */
+.hand-row::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  bottom: -7px;
+  left: -8px;
+  z-index: -1;
+  height: 12px;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 14%), transparent 40%),
+    linear-gradient(90deg, var(--wood-700), var(--wood-500) 30%, var(--wood-600) 55%, var(--wood-500) 80%, var(--wood-700));
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 35%),
+    0 0 0 1px var(--wood-900),
+    0 4px 8px rgb(0 0 0 / 35%);
 }
 .drawn-gap {
   margin-left: 14px;
@@ -555,16 +475,27 @@ input[type='checkbox'] {
   align-items: center;
   gap: 8px 12px;
   min-height: 46px;
-  margin-top: 10px;
+  margin-top: 14px;
+  color: var(--on-felt);
 }
 .action-bar .buttons {
   margin-left: auto;
 }
+.action-bar .btn.ghost {
+  color: var(--on-felt);
+}
+.action-bar .btn.ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 8%);
+}
+/* A claim: a lacquer plaque edged in gold. */
 .action-bar.claim {
   padding: 8px 12px;
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--gold-500);
   border-radius: 10px;
-  background: var(--gold-soft);
+  background: linear-gradient(180deg, rgb(32 22 10 / 72%), rgb(20 12 4 / 78%));
+  box-shadow:
+    inset 0 0 0 3px rgb(221 183 99 / 10%),
+    0 6px 18px rgb(0 0 0 / 35%);
 }
 .prompt {
   display: inline-flex;
@@ -586,17 +517,17 @@ input[type='checkbox'] {
 .countdown-track {
   flex: 1;
   height: 4px;
-  border-radius: 2px;
-  background: var(--track);
   overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 12%);
 }
 .countdown-bar {
   height: 100%;
-  background: var(--gold);
+  background: linear-gradient(90deg, var(--gold-600), var(--gold-300));
 }
 .countdown-text {
   min-width: 24px;
-  color: var(--gold);
+  color: var(--gold-300);
   font-size: 12px;
   font-weight: 700;
   text-align: right;
@@ -673,18 +604,33 @@ input[type='checkbox'] {
   padding: 16px;
   background: var(--backdrop);
 }
+/* Cards and dialogs share a frame: an inner gold hairline with cloud-scroll
+   corners. Both are backgrounds and inset shadows, so they stay put when a
+   long dialog scrolls. */
+.modal,
+.card {
+  border: 1px solid var(--gold-border);
+  background:
+    var(--corner-tl) top 7px left 7px / 40px no-repeat,
+    var(--corner-tr) top 7px right 7px / 40px no-repeat,
+    var(--corner-bl) bottom 7px left 7px / 40px no-repeat,
+    var(--corner-br) bottom 7px right 7px / 40px no-repeat,
+    var(--panel);
+  box-shadow:
+    inset 0 0 0 6px var(--panel),
+    inset 0 0 0 7px var(--gold-border),
+    var(--shadow-lg);
+}
 .modal {
   width: min(760px, 100%);
   max-height: 94vh;
   overflow: auto;
-  padding: 20px 24px;
-  border-radius: 14px;
-  background: var(--panel);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+  padding: 24px 30px;
+  border-radius: 16px;
 }
 .modal h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 28px;
 }
 .modal h2.good {
   color: var(--accent);
@@ -696,6 +642,7 @@ input[type='checkbox'] {
   gap: 12px;
   margin-bottom: 8px;
 }
+
 .modal-footer {
   display: flex;
   align-items: center;
@@ -788,30 +735,89 @@ input[type='checkbox'] {
 }
 .card {
   width: min(560px, 100%);
-  padding: 28px 32px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
+  padding: 30px 36px;
+  border-radius: 18px;
 }
+
+/* Home: a seal, the gold title, and a jade menu. */
 .home {
   text-align: center;
 }
-.home h1 {
-  margin: 14px 0 4px;
-  font-size: 30px;
+.home-seal {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 58px;
+  height: 58px;
+  margin-bottom: 14px;
+  padding: 5px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, var(--crimson-500), var(--crimson-700));
+  box-shadow:
+    inset 0 0 0 2px rgb(255 235 210 / 55%),
+    inset 0 0 0 4px var(--crimson-600),
+    0 2px 6px rgb(110 10 20 / 30%);
+  color: #fdf0dc;
+  font-size: 20px;
+  line-height: 24px;
+  transform: rotate(-3deg);
+}
+/* A seal reads top to bottom, right to left: 香港 on the right, 麻雀 on the left. */
+.home-seal span:nth-child(1) {
+  grid-area: 1 / 2;
+}
+.home-seal span:nth-child(2) {
+  grid-area: 2 / 2;
+}
+.home-seal span:nth-child(3) {
+  grid-area: 1 / 1;
+}
+.home-seal span:nth-child(4) {
+  grid-area: 2 / 1;
 }
 .home-tiles {
   display: flex;
   justify-content: center;
   gap: 6px;
 }
+.home h1 {
+  margin: 18px 0 0;
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  filter: drop-shadow(0 1px 0 rgb(80 50 0 / 25%));
+}
+.home-sub {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: italic 600 18px/1.3 var(--font-display);
+  letter-spacing: 0.02em;
+}
 .home-buttons {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(280px, 100%);
-  margin: 24px auto 18px;
+  width: min(300px, 100%);
+  margin: 4px auto 20px;
+}
+.home-buttons .btn.big {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+.home-buttons .btn.big .small {
+  font-family: var(--font);
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+.home-secondary {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.home-secondary .btn {
+  font-family: var(--font-display);
+  font-size: 17px;
 }
 .rule-chips {
   display: flex;
@@ -824,7 +830,7 @@ input[type='checkbox'] {
 }
 .rule-chips li {
   padding: 3px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--gold-border);
   border-radius: 999px;
   background: var(--panel-2);
   color: var(--muted);
@@ -838,11 +844,20 @@ input[type='checkbox'] {
   margin: 0 0 4px;
 }
 .settings h2 {
-  margin: 26px 0 4px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.07em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 4px;
+  color: var(--gold);
+  font-size: 14px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+.settings h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-border), transparent);
 }
 .field {
   display: flex;
@@ -883,15 +898,16 @@ input[type='checkbox'] {
   pointer-events: none;
 }
 .option-card.checked {
-  border-color: var(--accent);
+  border-color: var(--gold-500);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--gold-500);
 }
 .option-card.disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 .option-card:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--gold-400);
   outline-offset: 2px;
 }
 .settings-footer {
@@ -930,12 +946,6 @@ input[type='checkbox'] {
   stroke: var(--danger);
   stroke-width: 3;
 }
-.home-secondary {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-
 /* Sidebar tabs */
 .tabs {
   display: flex;
@@ -954,7 +964,7 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 .tabs button.on {
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--gold-500);
   color: var(--text);
 }
 .hint-tab {
@@ -1410,7 +1420,10 @@ kbd {
   white-space: nowrap;
 }
 
-/* ---------- Board: opponents around a shared discard table ---------- */
+/* ---------- Board: the mahjong table ----------
+   Deep jade felt in a dark polished wooden frame with a gold inlay, cloud
+   scrolls in the corners. Opponents sit on dark plaques along the edges,
+   the discards lie in the middle, your hand stands on its rack below. */
 .board {
   display: grid;
   grid-template-columns: 158px minmax(0, 1fr) 158px;
@@ -1422,6 +1435,56 @@ kbd {
   gap: 10px;
   min-width: 0;
   min-height: 0;
+  padding: 14px;
+  border: 14px solid transparent;
+  border-radius: 28px;
+  background:
+    var(--felt-grain) padding-box,
+    radial-gradient(ellipse 75% 70% at 50% 45%, var(--felt-hi), var(--felt) 55%, var(--felt-lo)) padding-box,
+    /* wood: fine grain over a warm gradient */
+    repeating-linear-gradient(96deg, rgb(255 230 200 / 4%) 0 2px, transparent 2px 9px, rgb(0 0 0 / 6%) 9px 11px, transparent 11px 17px) border-box,
+    linear-gradient(160deg, var(--wood-500), var(--wood-800) 35%, var(--wood-600) 60%, var(--wood-900)) border-box;
+  background-size:
+    160px 160px,
+    auto,
+    auto,
+    auto;
+  box-shadow:
+    /* gold inlay where felt meets wood */
+    inset 0 0 0 1.5px rgb(221 183 99 / 75%),
+    inset 0 0 0 4px rgb(0 0 0 / 22%),
+    /* the felt sinks a little below the frame */
+    inset 0 10px 30px rgb(0 0 0 / 35%),
+    inset 0 -6px 20px rgb(0 0 0 / 20%),
+    0 0 0 1px var(--wood-950),
+    0 24px 60px rgb(0 0 0 / 40%);
+  color: var(--on-felt);
+  /* Its own stacking context: the decorations below sit under every seat. */
+  isolation: isolate;
+}
+/* A fine gold line along the middle of the wooden frame. */
+.board::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -8px;
+  border: 1px solid rgb(221 183 99 / 32%);
+  border-radius: 22px;
+  pointer-events: none;
+}
+/* Cloud scrolls in the felt's corners. */
+.board::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px;
+  background:
+    var(--corner-tl) top left / 46px no-repeat,
+    var(--corner-tr) top right / 46px no-repeat,
+    var(--corner-bl) bottom left / 46px no-repeat,
+    var(--corner-br) bottom right / 46px no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
 }
 .opponent.at-top {
   grid-area: top;
@@ -1435,6 +1498,37 @@ kbd {
 .panel.me {
   grid-area: me;
 }
+
+/* Seats on the felt: dark plaques with a gold hairline. */
+.board .panel {
+  border-color: var(--felt-plaque-border);
+  background: var(--felt-plaque);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+  color: var(--on-felt);
+}
+.board .panel.active {
+  border-color: var(--gold-400);
+  box-shadow:
+    0 0 0 1px rgb(221 183 99 / 35%),
+    0 0 22px rgb(221 183 99 / 22%),
+    inset 0 0 18px rgb(221 183 99 / 10%);
+}
+/* Your seat: the near edge of the table, no plaque, just the rack. */
+.board .panel.me {
+  border-color: transparent;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 14%));
+  box-shadow: none;
+}
+.board .panel.me.active {
+  border-color: transparent;
+  box-shadow: none;
+}
+.board .panel.me.active .seat-header .wind-badge {
+  box-shadow:
+    0 0 0 3px rgb(221 183 99 / 30%),
+    0 0 14px rgb(221 183 99 / 45%);
+}
+
 .opponent {
   min-height: 0;
   overflow: auto;
@@ -1465,8 +1559,7 @@ kbd {
 .opponent.side .seat-score {
   width: 100%;
   margin-left: 0;
-  color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 .opponent.side .opponent-tiles {
   flex-direction: column;
@@ -1483,6 +1576,7 @@ kbd {
   gap: 6px;
 }
 
+/* The discards: a softly sunken field with faint gold clouds. */
 .table {
   grid-area: table;
   display: grid;
@@ -1495,9 +1589,24 @@ kbd {
   gap: 8px;
   min-height: 0;
   padding: 8px;
-  border: 1px solid var(--felt-border);
-  border-radius: 14px;
-  background: var(--felt);
+  border: 1px solid rgb(221 183 99 / 22%);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 50%, rgb(0 0 0 / 4%), rgb(0 0 0 / 16%));
+  box-shadow:
+    inset 0 2px 10px rgb(0 0 0 / 25%),
+    0 1px 0 rgb(255 255 255 / 5%);
+  isolation: isolate;
+}
+/* Gold clouds in the felt, barely there. */
+.table::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cloud-pattern) center / 300px 183px;
+  opacity: 0.09;
+  pointer-events: none;
 }
 .pond-area {
   display: flex;
@@ -1506,8 +1615,9 @@ kbd {
   min-width: 0;
   min-height: 0;
   padding: 6px 8px;
+  border: 1px solid rgb(255 255 255 / 5%);
   border-radius: 10px;
-  background: var(--pond-bg);
+  background: rgb(0 0 0 / 10%);
   overflow: auto;
 }
 .pond-area.top {
@@ -1523,29 +1633,33 @@ kbd {
   grid-area: bottom;
 }
 .pond-area.active {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  border-color: rgb(221 183 99 / 55%);
+  box-shadow: inset 0 0 0 1px rgb(221 183 99 / 35%);
 }
 .pond-label {
   display: flex;
   align-items: center;
-  gap: 4px;
-  color: var(--muted);
+  gap: 5px;
+  color: var(--on-felt-muted);
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .pond-label .zh {
-  color: var(--accent-strong);
-  font-weight: 700;
+  color: var(--gold-300);
+  font-family: var(--font-zh-display);
+  font-weight: 800;
 }
 .pond-area.active .pond-label {
-  color: var(--text);
+  color: var(--on-felt);
 }
 .turn-dot {
   width: 7px;
   height: 7px;
   margin-left: 2px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--gold-300);
+  box-shadow: 0 0 8px var(--gold-400);
 }
 .pond {
   display: flex;
@@ -1560,31 +1674,54 @@ kbd {
 .pond-area.dense .pond .tile {
   --tw: calc(var(--discard-w) * 0.8);
 }
+
+/* The centre: a jade medallion with the round's wind and the wall. */
 .table-center {
   grid-area: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-500);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(255 255 255 / 8%), transparent 60%),
+    linear-gradient(180deg, var(--jade-800), var(--jade-950));
+  box-shadow:
+    inset 0 0 0 3px rgb(0 0 0 / 25%),
+    inset 0 0 0 4px rgb(221 183 99 / 25%),
+    0 6px 20px rgb(0 0 0 / 40%);
+  color: var(--on-felt);
   text-align: center;
 }
 .table-center .round-wind {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  font-size: 19px;
+  width: 38px;
+  height: 38px;
+  font-size: 21px;
 }
 .table-center .round-name {
-  font-size: 13px;
+  margin-top: 2px;
+  color: var(--gold-200);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.table-center .muted {
+  color: var(--on-felt-muted);
 }
 .table-center .wall-meter {
   width: 100%;
   margin-top: 6px;
+}
+.table-center .wall-meter-label {
+  color: var(--on-felt-muted);
+}
+.table-center .wall-meter-label strong {
+  color: var(--gold-200);
+}
+.table-center .meter {
+  background: rgb(0 0 0 / 35%);
 }
 
 
@@ -1624,7 +1761,7 @@ kbd {
 }
 .guide h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 21px;
 }
 .guide p {
   margin: 0 0 8px;
@@ -1745,12 +1882,13 @@ kbd {
 @keyframes turn-glow {
   0%,
   100% {
-    box-shadow: inset 0 0 0 2px var(--accent);
+    box-shadow: inset 0 0 0 1px rgb(221 183 99 / 35%);
   }
   50% {
     box-shadow:
-      inset 0 0 0 2px var(--accent),
-      0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+      inset 0 0 0 1px rgb(221 183 99 / 60%),
+      inset 0 0 16px rgb(221 183 99 / 18%),
+      0 0 14px rgb(221 183 99 / 22%);
   }
 }
 .pond-area.active {
@@ -1892,16 +2030,22 @@ kbd {
   z-index: 20;
   pointer-events: none;
 }
+/* A lacquer plaque, rimmed in gold, with the call in large serif characters. */
 .callout {
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 16px 8px;
-  border-radius: 14px;
-  background: var(--panel);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 22%);
-  border: 2px solid var(--accent);
+  padding: 8px 18px 9px;
+  border: 1.5px solid var(--gold-400);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 10%), transparent 70%),
+    linear-gradient(180deg, var(--jade-800), var(--jade-950));
+  box-shadow:
+    inset 0 0 0 3px rgb(0 0 0 / 25%),
+    inset 0 0 0 4px rgb(221 183 99 / 30%),
+    0 10px 30px rgb(0 0 0 / 40%);
   animation: callout 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   white-space: nowrap;
 }
@@ -1924,37 +2068,43 @@ kbd {
   translate: -50% 0;
 }
 .callout-big {
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--accent-strong);
+  background: var(--gold-sheen);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font: 800 34px/1.1 var(--font-zh-display);
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 50%));
 }
 .callout-small {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--gold-200);
+  font: 700 13px/1.2 var(--font-display);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
-.callout.kong .callout-big {
-  color: #7c3aed;
-}
+/* Kong: heavier gold. */
 .callout.kong {
-  border-color: #7c3aed;
+  border-color: var(--gold-300);
+  box-shadow:
+    inset 0 0 0 3px rgb(0 0 0 / 25%),
+    inset 0 0 0 4px rgb(236 208 138 / 45%),
+    0 0 26px rgb(221 183 99 / 35%),
+    0 10px 30px rgb(0 0 0 / 40%);
 }
+/* A win: crimson lacquer. */
 .callout.win {
-  border-color: #c0352b;
-  background: linear-gradient(160deg, #fff4d1, var(--panel));
+  border-color: var(--gold-300);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 220 180 / 18%), transparent 70%),
+    linear-gradient(180deg, var(--crimson-500), var(--crimson-700));
 }
 .callout.win .callout-big {
-  color: #c0352b;
-  font-size: 40px;
+  font-size: 44px;
 }
-.callout.flower {
-  border-color: #b0245c;
-}
+/* Flowers: plum-blossom pink on jade. */
 .callout.flower .callout-big {
-  color: #b0245c;
+  background: linear-gradient(180deg, #ffd9e2, #e0708f);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 .callout.score-up,
 .callout.score-down {
@@ -1965,12 +2115,22 @@ kbd {
   animation-name: float-score;
   animation-duration: 1.4s;
 }
+.callout.score-up .callout-big,
+.callout.score-down .callout-big {
+  font-family: var(--font-display);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
+}
 .callout.score-up .callout-big {
-  color: var(--accent);
+  background: var(--gold-sheen);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 .callout.score-down .callout-big {
-  color: var(--danger);
+  background: linear-gradient(180deg, #ffb3a8, var(--crimson-300));
+  -webkit-background-clip: text;
+  background-clip: text;
 }
+
 @keyframes callout {
   0% {
     opacity: 0;
@@ -2085,10 +2245,15 @@ kbd {
   transition: box-shadow 0.15s, background-color 0.15s;
 }
 .table.drop-ready {
-  box-shadow: inset 0 0 0 2px var(--accent-soft);
+  box-shadow:
+    inset 0 2px 10px rgb(0 0 0 / 25%),
+    inset 0 0 0 1px rgb(221 183 99 / 45%);
 }
 .table.drop-over {
-  box-shadow: inset 0 0 0 3px var(--accent);
+  box-shadow:
+    inset 0 2px 10px rgb(0 0 0 / 25%),
+    inset 0 0 0 2px var(--gold-300),
+    inset 0 0 40px rgb(221 183 99 / 20%);
 }
 .table.drop-over::after {
   content: attr(data-drop-label);
@@ -2096,10 +2261,11 @@ kbd {
   left: 50%;
   bottom: 10px;
   transform: translateX(-50%);
-  padding: 4px 12px;
+  padding: 4px 14px;
+  border: 1px solid var(--gold-400);
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  background: linear-gradient(180deg, var(--jade-600), var(--jade-800));
+  color: var(--ivory-50);
   font-size: 13px;
   font-weight: 600;
   pointer-events: none;
@@ -2125,7 +2291,7 @@ html {
   :root {
     --discard-w: clamp(20px, 5.6vw, 38px);
     /* Your hand: 14 tiles across the screen, at most 56px each (on tablets). */
-    --hand-w: max(20px, min(56px, calc((100vw - 52px) / 14)));
+    --hand-w: max(20px, min(56px, calc((100vw - 80px) / 14)));
   }
   .tile-lg {
     --tw: var(--hand-w);
@@ -2150,6 +2316,24 @@ html {
        discards pile up (the ponds scroll instead). */
     height: calc(100dvh - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)));
     min-height: 330px;
+    /* A slimmer frame on small screens. */
+    padding: 6px;
+    border-width: 7px;
+    border-radius: 16px;
+  }
+  .board::before {
+    inset: -4px;
+    border-radius: 12px;
+  }
+  .board::after {
+    inset: 2px;
+    background-size: 26px 26px;
+  }
+  .hand-row::after {
+    right: -4px;
+    bottom: -5px;
+    left: -4px;
+    height: 8px;
   }
   .panel {
     padding: 6px 8px;
@@ -2178,7 +2362,6 @@ html {
     flex: none;
     width: 20px;
     height: 20px;
-    border-radius: 5px;
     font-size: 12px;
   }
   .opponent .dealer-badge {
@@ -2196,7 +2379,7 @@ html {
   .opponent.side .seat-score {
     width: auto;
     margin-left: auto;
-    color: var(--muted);
+    color: var(--on-felt-muted);
     font-size: 12px;
   }
   .opponent .opponent-tiles,
@@ -2209,7 +2392,7 @@ html {
   }
   .tile-count {
     display: inline;
-    color: var(--muted);
+    color: var(--on-felt-muted);
     font-size: 11px;
   }
   .concealed-row.hidden-tiles {
@@ -2343,7 +2526,7 @@ html {
 /* Landscape phones: very little height, so trim the vertical spacing further. */
 @media (max-height: 520px) {
   :root {
-    --hand-w: max(20px, min(42px, calc((100vw - 52px) / 14), 10dvh));
+    --hand-w: max(20px, min(42px, calc((100vw - 80px) / 14), 10dvh));
     --discard-w: clamp(18px, 5.4dvh, 26px);
   }
   .my-tiles {

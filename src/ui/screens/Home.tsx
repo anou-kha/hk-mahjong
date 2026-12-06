@@ -20,13 +20,20 @@ export function Home({ config, saved, onNewGame, onResume, onSettings, onStats, 
   return (
     <div className="screen">
       <div className="card home">
+        {/* 香港麻雀: Hong Kong mahjong, as a red seal. */}
+        <div className="home-seal zh-display" lang="zh-Hant" aria-hidden="true">
+          {[...'香港麻雀'].map((ch) => (
+            <span key={ch}>{ch}</span>
+          ))}
+        </div>
         <div className="home-tiles" aria-hidden="true">
           {[31, 32, 33, 27].map((k) => (
             <Tile key={k} kind={k} size="lg" />
           ))}
         </div>
-        <h1>HK Mahjong</h1>
-        <p className="muted">Hong Kong Old Style practice table</p>
+        <h1 className="gold-text">HK Mahjong</h1>
+        <p className="home-sub">Hong Kong Old Style practice table</p>
+        <div className="gold-rule" aria-hidden="true" />
         <div className="home-buttons">
           {canResume && (
             <button className="btn primary big" onClick={onResume}>

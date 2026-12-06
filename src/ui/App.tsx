@@ -9,6 +9,7 @@ import { SettingsScreen } from './screens/Settings';
 import { StatsScreen } from './screens/Stats';
 import { GuideScreen } from './screens/Guide';
 import { HoverMatch } from './tiles/HoverMatch';
+import { Landscape } from './art/Landscape';
 import { TileLabelContext } from './tiles/Tile';
 import { MotionContext } from './motion/motion';
 import { sound } from './sound/sound';
@@ -84,6 +85,7 @@ export function App() {
   return (
     <MotionContext.Provider value={config.animations}>
     <TileLabelContext.Provider value={config.showLabels}>
+      <Landscape />
       <HoverMatch enabled={config.highlightMatches} />
       {screen === 'home' && (
         <Home
