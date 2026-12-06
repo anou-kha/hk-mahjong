@@ -1,5 +1,8 @@
+import { DragonActor, GOLD_DRAGON, orbit } from './fx/creatures/dragon';
+import { PhoenixActor } from './fx/creatures/phoenix';
 import { FxStage } from './fx/FxLayer';
 import { cloudArrival, jadeImpact, jadeResonance, lightning, sealStamp, trail } from './fx/ridiculous';
+import { kongWrath, pungDragon, springOfSeasons } from './fx/sequences';
 import { CONFETTI, centre, fx, GOLD } from './fx/stage';
 import { Tile, type TileSize } from './tiles/Tile';
 
@@ -62,7 +65,49 @@ function EffectsBench() {
     ['Jade shockwave', () => jadeImpact(target(), 0)],
     ['Jade resonance', () => jadeResonance(target())],
     ['Lightning', () => lightning(target())],
+    ['Pung dragon', () => pungDragon(target())],
+    // The first four tiles of a gallery row stand in for a kong.
+    [
+      'Kong wrath',
+      () => {
+        const row = document.querySelectorAll('.gallery .tile-row')[2];
+        const set = document.createElement('div');
+        set.style.cssText = 'display:inline-flex;gap:2px';
+        [...row.querySelectorAll('.tile')].slice(0, 4).forEach((t) => set.append(t.cloneNode(true)));
+        target().parentElement!.append(set);
+        kongWrath(set);
+        setTimeout(() => set.remove(), 2500);
+      },
+    ],
+    ['Spring flower', () => springOfSeasons(target())],
     ['New hand seal', () => sealStamp({ wind: 0, hand: 3, newRound: false })],
+    [
+      'Dragon',
+      () =>
+        fx.theatre.add(
+          new DragonActor({
+            path: orbit({ cx: innerWidth / 2, cy: innerHeight / 2, rx: innerWidth * 0.32, ry: innerHeight * 0.3, angle: Math.PI, at: 0, speed: 0.0024 }),
+            duration: 3200,
+            u: 2.2,
+            palette: GOLD_DRAGON,
+            spacing: 9,
+            behind: 'fade',
+            jaw: (t) => (t > 1600 && t < 2600 ? 1 : 0),
+          }),
+        ),
+    ],
+    [
+      'Phoenix',
+      () =>
+        fx.theatre.add(
+          new PhoenixActor({
+            duration: 3000,
+            u: 2,
+            at: () => ({ x: innerWidth * 0.62, y: innerHeight * 0.42, scale: 1 }),
+            open: (t) => Math.min(1, t / 700),
+          }),
+        ),
+    ],
     ['Gold trail', () => trail({ x: 60, y: 300 }, centre(target()), { count: 14, duration: 500 })],
   ];
   return (

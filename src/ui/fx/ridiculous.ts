@@ -12,19 +12,22 @@ import { centre, fx, GOLD, JADE, type Point } from './stage';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** An auspicious cloud in gold, `width` px wide, centred on `at`. */
-function goldCloud(at: Point, width: number, flip = false): HTMLElement {
-  const n = fx.node('fx-cloud', at);
+const goldCloud = (at: Point, width: number, flip = false) => cloud(at, width, flip, 'gold');
+
+/** An auspicious cloud, `width` px wide, centred on `at`: gold, or pale mist. */
+export function cloud(at: Point, width: number, flip: boolean, tone: 'gold' | 'mist'): HTMLElement {
+  const n = fx.node(`fx-cloud ${tone}`, at, tone === 'mist');
+  const [top, mid, bottom, line] = tone === 'gold' ? ['#fff6d6', '#f3d488', '#d9a441', '#a8742a'] : ['#f4f1ea', '#e2ddd0', '#c9c3b4', '#a39d8c'];
   n.style.width = `${width}px`;
   n.style.height = `${width * 0.45}px`;
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 200 90');
   svg.innerHTML = `
-    <defs><linearGradient id="fx-cloud-gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff6d6"/><stop offset="0.55" stop-color="#f3d488"/><stop offset="1" stop-color="#d9a441"/>
+    <defs><linearGradient id="fx-cloud-${tone}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${top}"/><stop offset="0.55" stop-color="${mid}"/><stop offset="1" stop-color="${bottom}"/>
     </linearGradient></defs>
-    <g transform="${flip ? 'translate(200 0) scale(-1 1)' : ''}" fill="none" stroke="#a8742a" stroke-width="2.4" stroke-linecap="round">
-      <path d="${XIANGYUN.outline}" fill="url(#fx-cloud-gold)"/>
+    <g transform="${flip ? 'translate(200 0) scale(-1 1)' : ''}" fill="none" stroke="${line}" stroke-width="2.4" stroke-linecap="round">
+      <path d="${XIANGYUN.outline}" fill="url(#fx-cloud-${tone})"/>
       <path d="${XIANGYUN.curls}"/><path d="${XIANGYUN.tail}"/><path d="${XIANGYUN.tail2}"/>
     </g>`;
   n.appendChild(svg);

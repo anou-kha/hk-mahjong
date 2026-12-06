@@ -3,6 +3,7 @@ import type { PlayerView } from '../../engine';
 import { currentMotion } from '../motion/motion';
 import { cuesFor, finaleDuration, finaleFor } from './cues';
 import { handStart, playCue, playFinale } from './effects';
+import { warmCreaturesSoon } from './creatures/warm';
 import { turnTrail } from './ridiculous';
 import { fx } from './stage';
 
@@ -26,6 +27,10 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
   const wind = useRef(view.prevailingWind);
   const onFinaleRef = useRef(onFinale);
   onFinaleRef.current = onFinale;
+
+  // Ridiculous Mode: get the creatures' first-draw cost out of the way early.
+  const ridiculous = currentMotion().ridiculous;
+  useEffect(() => (ridiculous ? warmCreaturesSoon() : undefined), [ridiculous]);
 
   // A new hand opens with a small card; the first one too, if it's just been dealt.
   const announced = useRef(-1);
@@ -104,19 +109,36 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
     };
   }, [playing, skip]);
 
-  return <FxStage>{playing && <div className="fx-skip">{TOUCH ? 'Tap to skip' : 'Click or press Esc to skip'}</div>}</FxStage>;
+  return (
+    <>
+      <BackCanvas />
+      <FxStage>{playing && <div className="fx-skip">{TOUCH ? 'Tap to skip' : 'Click or press Esc to skip'}</div>}</FxStage>
+    </>
+  );
+}
+
+/** A canvas beneath the board (see .fx-back), for creatures behind the table. */
+function BackCanvas() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    fx.mountBack(ref.current);
+    return () => fx.mountBack(null);
+  }, []);
+  return <canvas className="fx-back" ref={ref} aria-hidden="true" />;
 }
 
 /** The overlay itself: effects draw here while it is mounted. */
 export function FxStage({ children }: { children?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const creatures = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    fx.mount(root.current, canvas.current);
+    fx.mount(root.current, canvas.current, creatures.current);
     return () => fx.release();
   }, []);
   return (
     <div className="fx-layer" ref={root} aria-hidden="true">
+      <canvas className="fx-canvas" ref={creatures} />
       <canvas className="fx-canvas" ref={canvas} />
       {children}
     </div>

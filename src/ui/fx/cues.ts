@@ -83,7 +83,18 @@ export const RIDICULOUS_SCORES = 1100;
 
 /** How long a finale plays, in ms, before the result appears. */
 export function finaleDuration(f: Finale, opts: { short: boolean; ridiculous: boolean }): number {
-  const ms = f.kind === 'exhausted' ? 1500 : f.dealtIn ? 2000 : 1800;
+  // Ridiculous Mode's creatures need longer: a dragon has to get round the table.
+  const ms = opts.ridiculous
+    ? f.kind === 'exhausted'
+      ? 2200
+      : f.dealtIn
+        ? 3100
+        : 2900
+    : f.kind === 'exhausted'
+      ? 1500
+      : f.dealtIn
+        ? 2000
+        : 1800;
   // The score streams keep their pace: they show who pays whom.
   const scores = opts.ridiculous && f.kind === 'win' ? RIDICULOUS_SCORES : 0;
   return Math.round(opts.short ? ms * 0.55 : ms) + scores;

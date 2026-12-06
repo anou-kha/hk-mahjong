@@ -7,6 +7,7 @@
 
 import { currentMotion } from '../motion/motion';
 import { Particles, type BurstOptions } from './particles';
+import { Theatre } from './theatre';
 
 export interface Point {
   x: number;
@@ -46,14 +47,21 @@ export class Run {
 class Stage {
   private root: HTMLElement | null = null;
   readonly particles = new Particles();
+  readonly theatre = new Theatre();
   private anims = new Set<Animation>();
   private nodes = new Set<HTMLElement>();
   private runs = new Set<Run>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
 
-  mount(root: HTMLElement | null, canvas: HTMLCanvasElement | null): void {
+  mount(root: HTMLElement | null, canvas: HTMLCanvasElement | null, creatures: HTMLCanvasElement | null): void {
     this.root = root;
     this.particles.attach(canvas);
+    this.theatre.attachFront(creatures);
+  }
+
+  /** The canvas beneath the board, for creatures passing behind the table. */
+  mountBack(canvas: HTMLCanvasElement | null): void {
+    this.theatre.attachBack(canvas);
   }
 
   /**
@@ -64,6 +72,7 @@ class Stage {
     this.runs.forEach((r) => r.cancel());
     this.runs.clear();
     this.particles.clear();
+    this.theatre.clear();
   }
 
   /** Time scaled for "Shorter big animations". */
@@ -93,6 +102,7 @@ class Stage {
     this.nodes.forEach((n) => n.remove());
     this.nodes.clear();
     this.particles.clear();
+    this.theatre.clear();
   }
 
   /** Run `fn` later, unless skipped first. */
@@ -118,15 +128,19 @@ class Stage {
     return this.track(el.animate(frames, opts));
   }
 
-  /** An element on the overlay, removed when its animation ends (or on skip). */
-  node(className: string, at?: Point): HTMLElement {
+  /**
+   * An element on the overlay, removed when its animation ends (or on skip).
+   * `under` puts it beneath the creatures and particles (a vignette, say).
+   */
+  node(className: string, at?: Point, under = false): HTMLElement {
     const n = document.createElement('div');
     n.className = className;
     if (at) {
       n.style.left = `${at.x}px`;
       n.style.top = `${at.y}px`;
     }
-    this.root?.appendChild(n);
+    if (under) this.root?.prepend(n);
+    else this.root?.appendChild(n);
     this.nodes.add(n);
     return n;
   }
@@ -207,6 +221,41 @@ class Stage {
       ],
       { duration: o.duration },
     );
+  }
+
+  /**
+   * Move in on part of the board: the whole board scales up around it.
+   * Returns a function that moves back out.
+   */
+  camera(target: Element, zoom: number, duration: number): () => void {
+    const board = document.querySelector<HTMLElement>('.board');
+    if (!board) return () => {};
+    const b = board.getBoundingClientRect();
+    const c = centre(target);
+    const root = document.documentElement;
+    const done = () => {
+      root.classList.remove('fx-cam');
+      board.style.transformOrigin = '';
+    };
+    board.style.transformOrigin = `${c.x - b.left}px ${c.y - b.top}px`;
+    // While zoomed, the page clips the board instead of growing scrollbars.
+    root.classList.add('fx-cam');
+    const a = this.animate(board, [{ transform: 'none' }, { transform: `scale(${zoom})` }], {
+      duration,
+      easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)',
+      fill: 'forwards',
+    });
+    a.addEventListener('cancel', done);
+    return () => {
+      if (a.playState === 'idle') return;
+      const back = this.animate(board, [{ transform: `scale(${zoom})` }, { transform: 'none' }], { duration: 450, easing: 'ease-in-out' });
+      const end = () => {
+        a.cancel();
+        done();
+      };
+      back.addEventListener('finish', end);
+      back.addEventListener('cancel', end);
+    };
   }
 
   /**

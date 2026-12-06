@@ -53,7 +53,8 @@ describe('finaleFor', () => {
     const normal = finaleDuration(f, { short: false, ridiculous: false });
     expect(finaleDuration(f, { short: true, ridiculous: false })).toBeLessThan(normal);
     const dealtIn: Finale = { kind: 'win', winners: [1], tile: 1, selfDrawn: false, from: 0, youWon: false, dealtIn: true, deltas: [-8, 8, 0, 0] };
-    expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeLessThanOrEqual(4000);
+    expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeLessThanOrEqual(4300);
+    expect(finaleDuration(dealtIn, { short: true, ridiculous: true })).toBeLessThanOrEqual(3000);
     expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeGreaterThan(finaleDuration(dealtIn, { short: false, ridiculous: false }));
   });
 });
