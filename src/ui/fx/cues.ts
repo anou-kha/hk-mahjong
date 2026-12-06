@@ -57,7 +57,7 @@ export function cuesFor(log: readonly HandEvent[], start: number): FxCue[] {
 
 /** The big moment that ends a hand, from the point of view of `viewer`. */
 export type Finale =
-  | { kind: 'win'; winners: Seat[]; tile: TileId; selfDrawn: boolean; from: Seat | null; youWon: boolean; dealtIn: boolean }
+  | { kind: 'win'; winners: Seat[]; tile: TileId; selfDrawn: boolean; from: Seat | null; youWon: boolean; dealtIn: boolean; deltas: number[] }
   | { kind: 'exhausted' };
 
 export function finaleFor(result: HandResult, log: readonly HandEvent[], viewer: Seat): Finale {
@@ -74,11 +74,17 @@ export function finaleFor(result: HandResult, log: readonly HandEvent[], viewer:
     from,
     youWon: winners.includes(viewer),
     dealtIn: !selfDrawn && from === viewer,
+    deltas: result.deltas,
   };
 }
 
+/** Extra time in Ridiculous Mode for the points to flow between seats, ms. */
+export const RIDICULOUS_SCORES = 1100;
+
 /** How long a finale plays, in ms, before the result appears. */
-export function finaleDuration(f: Finale, opts: { short: boolean }): number {
+export function finaleDuration(f: Finale, opts: { short: boolean; ridiculous: boolean }): number {
   const ms = f.kind === 'exhausted' ? 1500 : f.dealtIn ? 2000 : 1800;
-  return Math.round(opts.short ? ms * 0.55 : ms);
+  // The score streams keep their pace: they show who pays whom.
+  const scores = opts.ridiculous && f.kind === 'win' ? RIDICULOUS_SCORES : 0;
+  return Math.round(opts.short ? ms * 0.55 : ms) + scores;
 }

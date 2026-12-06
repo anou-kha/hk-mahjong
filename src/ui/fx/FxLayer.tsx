@@ -3,6 +3,7 @@ import type { PlayerView } from '../../engine';
 import { currentMotion } from '../motion/motion';
 import { cuesFor, finaleDuration, finaleFor } from './cues';
 import { handStart, playCue, playFinale } from './effects';
+import { turnTrail } from './ridiculous';
 import { fx } from './stage';
 
 const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
@@ -36,6 +37,16 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
     wind.current = view.prevailingWind;
     handStart({ wind: view.prevailingWind, hand: view.handNumber, newRound });
   }, [view.handNumber, view.prevailingWind, view.log, view.result]);
+
+  // Ridiculous Mode: a gold trail follows the turn round the table.
+  const activeSeat = view.step?.type === 'discard' ? view.step.seat : null;
+  const lastActive = useRef(activeSeat);
+  useEffect(() => {
+    const before = lastActive.current;
+    lastActive.current = activeSeat;
+    if (activeSeat === null || before === null || activeSeat === before) return;
+    if (currentMotion().ridiculous) turnTrail(activeSeat);
+  }, [activeSeat]);
 
   // Layout effect: effects start before the browser paints the new state, so
   // a tile that should fly in never flashes in its final place first.

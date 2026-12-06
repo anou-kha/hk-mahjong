@@ -49,6 +49,7 @@ class Stage {
   private anims = new Set<Animation>();
   private nodes = new Set<HTMLElement>();
   private runs = new Set<Run>();
+  private timers = new Set<ReturnType<typeof setTimeout>>();
 
   mount(root: HTMLElement | null, canvas: HTMLCanvasElement | null): void {
     this.root = root;
@@ -84,12 +85,24 @@ class Stage {
   skip(): void {
     this.runs.forEach((r) => r.cancel());
     this.runs.clear();
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
     // Cancelling drops every effect at once, so elements snap back to normal.
     for (const a of [...this.anims]) a.cancel();
     this.anims.clear();
     this.nodes.forEach((n) => n.remove());
     this.nodes.clear();
     this.particles.clear();
+  }
+
+  /** Run `fn` later, unless skipped first. */
+  after(ms: number, fn: () => void): void {
+    if (ms <= 0) return fn();
+    const t = setTimeout(() => {
+      this.timers.delete(t);
+      fn();
+    }, ms);
+    this.timers.add(t);
   }
 
   /** Track an animation so a skip can finish it. */
@@ -170,12 +183,12 @@ class Stage {
     const a = this.animate(
       n,
       [
-        { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)', filter: 'blur(6px)' },
+        { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)', filter: 'blur(6px)', easing: 'ease-out' },
         { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', filter: 'blur(0)', offset: 0.14 },
-        { opacity: 1, transform: 'translate(-50%, -50%) scale(1.02)', offset: 0.82 },
+        { opacity: 1, transform: 'translate(-50%, -50%) scale(1.02)', offset: 0.82, easing: 'ease-in' },
         { opacity: 0, transform: 'translate(-50%, -50%) scale(1.04)' },
       ],
-      { duration: o.duration, easing: 'ease-out' },
+      { duration: o.duration },
     );
     a.finished.finally(() => this.drop(n)).catch(() => {});
   }
@@ -187,12 +200,12 @@ class Stage {
     this.animate(
       el,
       [
-        { transform: 'none', filter: 'drop-shadow(0 0 0 transparent)' },
+        { transform: 'none', filter: 'drop-shadow(0 0 0 transparent)', easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
         { transform: `translateY(${-lift}px) scale(${scale})`, filter: `drop-shadow(0 0 10px ${o.colour}) brightness(1.08)`, opacity: 1, offset: 0.2 },
         { transform: `translateY(${-lift}px) scale(${scale})`, filter: `drop-shadow(0 0 7px ${o.colour}) brightness(1.04)`, opacity: 1, offset: 0.8 },
         { transform: 'none', filter: 'drop-shadow(0 0 0 transparent)' },
       ],
-      { duration: o.duration, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
+      { duration: o.duration },
     );
   }
 

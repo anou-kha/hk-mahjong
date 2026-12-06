@@ -54,7 +54,7 @@ export function useMotion(): boolean {
 export function applyMotionSettings(s: MotionSettings): void {
   const d = document.documentElement.dataset;
   d.motion = s.level;
-  if (s.ridiculous) d.ridiculous = 'on';
+  if (s.ridiculous && s.level === 'full') d.ridiculous = 'on';
   else delete d.ridiculous;
   if (s.short) d.short = 'on';
   else delete d.short;

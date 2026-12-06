@@ -7,7 +7,8 @@
 import type { Seat, Wind } from '../../engine';
 import { WIND_CHARS, WIND_NAMES } from '../format';
 import { currentMotion } from '../motion/motion';
-import type { Finale, FxCue } from './cues';
+import { RIDICULOUS_SCORES, type Finale, type FxCue } from './cues';
+import { cloudArrival, jadeImpact, jadeResonance, lightning, scoreStreams, sealStamp } from './ridiculous';
 import { BLOSSOM, centre, CONFETTI, CRIMSON, findTile, fx, GOLD, seatPanel } from './stage';
 
 /** Play a small cue. Runs after the DOM shows the event. */
@@ -15,11 +16,22 @@ export function playCue(cue: FxCue): void {
   const m = currentMotion();
   if (m.level === 'off') return;
   switch (cue.kind) {
+    case 'draw': {
+      // Only your own draws can be seen.
+      const tile = m.ridiculous && document.querySelector(`.board .hand-row .drawn-gap [data-t="${cue.tile}"]`);
+      if (tile) cloudArrival(tile);
+      break;
+    }
+    case 'discard': {
+      const tile = m.ridiculous && document.querySelector(`.board [data-pond="${cue.seat}"] [data-t="${cue.tile}"]`);
+      if (tile) jadeImpact(tile);
+      break;
+    }
     case 'meld':
-      meldTogether(cue, m.level === 'full');
+      meldTogether(cue, m.level === 'full', m.ridiculous);
       break;
     case 'flower':
-      if (m.level === 'full') flowerGlow(cue.seat, cue.tile);
+      if (m.level === 'full') flowerGlow(cue.seat, cue.tile, m.ridiculous);
       break;
     default:
       break;
@@ -27,7 +39,7 @@ export function playCue(cue: FxCue): void {
 }
 
 /** The new meld's tiles slide together; a claimed tile flies over from its pond. */
-function meldTogether(cue: Extract<FxCue, { kind: 'meld' }>, full: boolean): void {
+function meldTogether(cue: Extract<FxCue, { kind: 'meld' }>, full: boolean, ridiculous: boolean): void {
   const panel = seatPanel(cue.seat);
   if (!panel) return;
   const melds = [...panel.querySelectorAll('.meld')];
@@ -73,7 +85,10 @@ function meldTogether(cue: Extract<FxCue, { kind: 'meld' }>, full: boolean): voi
     );
   });
 
-  if (full && cue.meld === 'kong') {
+  if (ridiculous) {
+    if (cue.meld === 'kong') lightning(meld);
+    else jadeResonance(meld);
+  } else if (full && cue.meld === 'kong') {
     const at = centre(meld);
     fx.ring(at, { colour: 'var(--gold-300)', size: Math.max(90, meld.getBoundingClientRect().width * 1.6), duration: 700, delay: 280 });
     fx.burst(at, { count: 14, shape: 'spark', colours: GOLD, speed: [120, 260], life: [0.35, 0.7], size: [1.5, 2.5], drag: 0.05 });
@@ -81,12 +96,12 @@ function meldTogether(cue: Extract<FxCue, { kind: 'meld' }>, full: boolean): voi
 }
 
 /** A flower drawn during play glows, and a few petals drift off it. */
-function flowerGlow(seat: Seat, tile: number): void {
+function flowerGlow(seat: Seat, tile: number, ridiculous: boolean): void {
   const el = findTile(tile, seatPanel(seat));
   if (!el) return;
   fx.glow(el, { colour: 'rgb(247 168 196 / 90%)', duration: 1100, lift: 3, scale: 1.12 });
   fx.burst(centre(el), {
-    count: 9,
+    count: ridiculous ? 28 : 9,
     shape: 'petal',
     colours: BLOSSOM,
     speed: [30, 80],
@@ -102,7 +117,12 @@ function flowerGlow(seat: Seat, tile: number): void {
 
 /** A quiet card at the start of each hand: the round and the hand number. */
 export function handStart(o: { wind: Wind; hand: number; newRound: boolean }): void {
-  if (currentMotion().level !== 'full') return;
+  const m = currentMotion();
+  if (m.level !== 'full') return;
+  if (m.ridiculous) {
+    sealStamp(o);
+    return;
+  }
   fx.banner({
     zh: `${WIND_CHARS[o.wind]}風圈`,
     en: o.newRound ? `The ${WIND_NAMES[o.wind]} round begins` : `${WIND_NAMES[o.wind]} round · Hand ${o.hand}`,
@@ -190,7 +210,9 @@ export async function playFinale(f: Finale, names: string[], total: number): Pro
     await run.wait(fx.t(250));
     if (run.cancelled) return;
     const who = f.winners.map((s) => names[s]).join(' & ');
-    const remaining = Math.max(fx.t(700), total - step - fx.t(550));
+    // In Ridiculous Mode the points then flow between the seats.
+    const streamTime = currentMotion().ridiculous ? RIDICULOUS_SCORES : 0;
+    const remaining = Math.max(fx.t(700), total - step - fx.t(550) - streamTime);
     fx.banner({
       zh: f.selfDrawn ? '自摸' : '食糊',
       en: f.youWon ? (f.selfDrawn ? 'Self-drawn win!' : 'You win!') : f.dealtIn ? `${who} wins on your discard` : `${who} ${f.winners.length > 1 ? 'win' : 'wins'}`,
@@ -215,6 +237,11 @@ export async function playFinale(f: Finale, names: string[], total: number): Pro
       });
     }
     await run.wait(remaining);
+    if (streamTime && !run.cancelled) {
+      restore.splice(0).forEach((r) => r());
+      scoreStreams(f.deltas);
+      await run.wait(streamTime);
+    }
   } finally {
     restore.forEach((r) => r());
     fx.end(run);

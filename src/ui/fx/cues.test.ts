@@ -50,9 +50,10 @@ describe('finaleFor', () => {
 
   it('keeps finales within a few seconds, shorter on request', () => {
     const f = finaleFor({ type: 'draw', deltas: [0, 0, 0, 0] }, log, 0);
-    const normal = finaleDuration(f, { short: false });
-    expect(finaleDuration(f, { short: true })).toBeLessThan(normal);
-    const dealtIn: Finale = { kind: 'win', winners: [1], tile: 1, selfDrawn: false, from: 0, youWon: false, dealtIn: true };
-    expect(finaleDuration(dealtIn, { short: false })).toBeLessThanOrEqual(4000);
+    const normal = finaleDuration(f, { short: false, ridiculous: false });
+    expect(finaleDuration(f, { short: true, ridiculous: false })).toBeLessThan(normal);
+    const dealtIn: Finale = { kind: 'win', winners: [1], tile: 1, selfDrawn: false, from: 0, youWon: false, dealtIn: true, deltas: [-8, 8, 0, 0] };
+    expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeLessThanOrEqual(4000);
+    expect(finaleDuration(dealtIn, { short: false, ridiculous: true })).toBeGreaterThan(finaleDuration(dealtIn, { short: false, ridiculous: false }));
   });
 });

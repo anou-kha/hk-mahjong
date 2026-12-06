@@ -46,6 +46,8 @@ export interface BurstOptions {
   area?: { w: number; h: number };
   /** Delay spawning over this many ms (a stream rather than a pop). */
   stagger?: number;
+  /** Wait this long before starting, ms. */
+  delay?: number;
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -76,6 +78,14 @@ export class Particles {
 
   burst(x: number, y: number, o: BurstOptions): void {
     if (!this.ctx) return;
+    if (o.delay) {
+      const t = setTimeout(() => {
+        this.timers.delete(t);
+        this.burst(x, y, { ...o, delay: 0 });
+      }, o.delay);
+      this.timers.add(t);
+      return;
+    }
     const spawn = () => {
       if (this.list.length >= this.cap) return;
       const a = (o.angle ?? 0) + rand(-1, 1) * (o.spread ?? Math.PI);
