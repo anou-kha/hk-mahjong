@@ -15,6 +15,16 @@ npm run bench:bots # bot-vs-bot tournament report (slow; GAMES=48 for more games
 npm run audit:hints # checks every hint against independently recomputed facts (slow)
 ```
 
+## Deploying to GitHub Pages
+
+`.github/workflows/deploy.yml` runs the tests, builds the app and publishes
+`dist/` to GitHub Pages on every push to `main` (or by hand from the Actions
+tab). One-time setup in the repo: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
+The build uses relative paths (`base: './'` in `vite.config.ts`), so the repo
+can have any name. Settings, the saved game and stats live in the browser's
+localStorage, per device.
+
 ## Status
 
 - [x] **1. Engine core:** tiles, seeded wall, dealing, turn loop, claims, kongs, win detection, tests
@@ -181,6 +191,12 @@ which shows everyone's tiles once the hand is over.
   "Highlight matching tiles on hover" (on by default).
 - Click a tile to select it and click it again to discard it (or press Enter;
   arrow keys move the selection). A freshly drawn tile sits apart on the right.
+- **Drag controls** (mouse or touch): drag tiles along your hand to rearrange
+  it, and drag a tile onto the table to discard it (the table lights up with
+  "Drop to discard"). Your arrangement is kept for the rest of the hand: tiles
+  you draw or claim slot in next to their twins, or beside their neighbours in
+  sort order. **Sort hand** puts it back in order, and each new deal starts
+  sorted. A short press still counts as a click.
 - When you can claim a discard, a prompt shows **Win / Kong / Pung / Chow / Pass**
   with a countdown (*setting*: claim timer, default 8s). It passes automatically
   when the countdown runs out, except when you can win: winning tiles wait for you.

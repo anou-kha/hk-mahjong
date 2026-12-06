@@ -6,3 +6,4 @@ coverage
 .vite
 tournament-report.md
 hint-audit.md
+*.tsbuildinfo
