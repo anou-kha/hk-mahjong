@@ -4,9 +4,10 @@ import { FxStage } from './fx/FxLayer';
 import { cloudArrival, jadeImpact, jadeResonance, lightning, sealStamp, trail } from './fx/ridiculous';
 import { kongWrath, pungDragon, springOfSeasons } from './fx/sequences';
 import { CONFETTI, centre, fx, GOLD } from './fx/stage';
+import { SoundBench } from './SoundBench';
 import { Tile, type TileSize } from './tiles/Tile';
 
-/** Developer page (open with #tiles): every tile face at every size. */
+/** Developer page (open with #tiles): the effects, the sounds, and every tile face at every size. */
 export function TileGallery() {
   const groups: [string, number[]][] = [
     ['Characters', [0, 1, 2, 3, 4, 5, 6, 7, 8]],
@@ -20,6 +21,7 @@ export function TileGallery() {
     <div className="gallery">
       <FxStage />
       <EffectsBench />
+      <SoundBench />
       {groups.map(([name, kinds]) => (
         <section key={name}>
           <h2>{name}</h2>

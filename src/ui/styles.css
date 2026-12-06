@@ -2359,6 +2359,33 @@ kbd {
   margin-right: 24px;
 }
 
+/* The sound bench on the developer page. */
+.sound-bench {
+  margin: 0 0 32px;
+}
+.sound-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 12px;
+}
+.sound-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sound-group h3 {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.sound-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Ridiculous Mode pieces. */
 .fx-cloud {
   position: absolute;
