@@ -1,4 +1,5 @@
-import { kindOf, type OpponentView, type TileId } from '../../engine';
+import type { ReactNode } from 'react';
+import type { OpponentView } from '../../engine';
 import { formatPoints, WIND_CHARS, WIND_NAMES } from '../format';
 import { Tile } from '../tiles/Tile';
 import { MeldList } from './TileGroups';
@@ -8,7 +9,7 @@ interface SeatHeaderProps {
   label: string;
   isDealer: boolean;
   active: boolean;
-  status?: string | null;
+  status?: ReactNode;
 }
 
 export function SeatHeader({ player, label, isDealer, active, status }: SeatHeaderProps) {
@@ -54,42 +55,5 @@ export function OpponentPanel({ player, label, isDealer, active, thinking, posit
         <MeldList melds={player.melds} bonus={player.bonus} size="sm" />
       </div>
     </section>
-  );
-}
-
-interface HandRowProps {
-  concealed: TileId[];
-  drawn: TileId | null;
-  selected: TileId | null;
-  canDiscard: boolean;
-  onTileClick: (tile: TileId) => void;
-  highlight?: TileId | null;
-  /** Tile recommended by the hint. */
-  suggested?: TileId | null;
-  /** Just dealt: tiles cascade in. */
-  dealing?: boolean;
-}
-
-/** The human's concealed tiles, sorted, with the freshly drawn tile set apart. */
-export function HandRow({ concealed, drawn, selected, canDiscard, onTileClick, highlight, suggested, dealing }: HandRowProps) {
-  const rest = concealed.filter((t) => t !== drawn).sort((a, b) => kindOf(a) - kindOf(b) || a - b);
-  const render = (t: TileId, i: number) => (
-    <Tile
-      key={t}
-      tile={t}
-      size="lg"
-      selected={t === selected}
-      highlight={t === highlight}
-      suggested={t === suggested && t !== selected}
-      onClick={canDiscard ? () => onTileClick(t) : undefined}
-      title={canDiscard ? (t === selected ? 'Click again to discard' : 'Click to select') : undefined}
-      style={{ '--i': i } as React.CSSProperties}
-    />
-  );
-  return (
-    <div className={`hand-row${dealing ? ' dealing' : ''}`} role="group" aria-label="Your hand" data-seat-tiles={0}>
-      {rest.map(render)}
-      {drawn !== null && concealed.includes(drawn) && <span className="drawn-gap">{render(drawn, rest.length)}</span>}
-    </div>
   );
 }

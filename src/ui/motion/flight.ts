@@ -7,8 +7,15 @@ import { motionAllowed } from './motion';
 
 const origins = new Map<number, DOMRect>();
 
-/** Remember where a tile in your hand is, just before it is discarded. */
-export function rememberOrigin(tile: number): void {
+/**
+ * Remember where a tile in your hand is, just before it is discarded (or where
+ * it was dropped, when you drag it to the table).
+ */
+export function rememberOrigin(tile: number, at?: DOMRect): void {
+  if (at) {
+    origins.set(tile, at);
+    return;
+  }
   const el = document.querySelector(`.hand-row [data-t="${tile}"]`);
   if (el) origins.set(tile, el.getBoundingClientRect());
 }

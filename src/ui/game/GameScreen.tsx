@@ -15,7 +15,9 @@ import { TileTracker } from '../practice/TileTracker';
 import { GuideModal } from '../screens/Guide';
 import { ActionBar } from './ActionBar';
 import { GameOverModal, ResultModal } from './ResultModal';
-import { HandRow, OpponentPanel, SeatHeader } from './Seats';
+import { OpponentPanel, SeatHeader } from './Seats';
+import { HandRow, type DragZone } from './HandRow';
+import { arrangeHand, displayOrder, moveTile, type HandOrder } from './handOrder';
 import { MeldList } from './TileGroups';
 import { DiscardTable } from './DiscardTable';
 
@@ -39,11 +41,16 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   const [guideOpen, setGuideOpen] = useState(false);
   const [dealing, setDealing] = useState(true);
   const [confetti, setConfetti] = useState(false);
+  // Your arrangement of the hand (null: kept sorted) and where a drag is.
+  const [handOrder, setHandOrder] = useState<HandOrder>(null);
+  const [dragZone, setDragZone] = useState<DragZone>('none');
   const confettiFor = useRef(-1);
   const endConfetti = useCallback(() => setConfetti(false), []);
   const me = view.players[HUMAN_SEAT];
   const step = view.step;
   const myTurn = step?.type === 'discard' && step.seat === HUMAN_SEAT;
+  const drawnTile = step?.type === 'discard' && step.seat === HUMAN_SEAT ? step.drawn : null;
+  const arrangement = useMemo(() => arrangeHand(handOrder, me.concealed ?? [], drawnTile), [handOrder, me.concealed, drawnTile]);
 
   // Reset the selection whenever the turn changes.
   const stepKey = `${state.handNumber}:${view.log.length}:${step?.type}`;
@@ -54,7 +61,8 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   useEffect(() => {
     setResultHidden(false);
     setReviewOpen(false);
-    // A fresh deal cascades into your hand.
+    // A fresh deal cascades into your hand, sorted.
+    setHandOrder(null);
     setDealing(true);
     const t = setTimeout(() => setDealing(false), 1100);
     return () => clearTimeout(t);
@@ -95,9 +103,17 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
     }
   };
 
+  const onDropDiscard = (tile: TileId, at: DOMRect) => {
+    const a = view.legal.find((x) => x.type === 'discard' && x.tile === tile);
+    if (!a) return;
+    rememberOrigin(tile, at);
+    session.act(a);
+    setSelected(null);
+  };
+
   useGameSounds(view);
 
-  useKeyboard(view, selected, setSelected, act, {
+  useKeyboard(view, displayOrder(arrangement), selected, setSelected, act, {
     h: requestHint,
     t: () => setTab((t) => (t === 'tracker' ? 'log' : 'tracker')),
   });
@@ -137,18 +153,37 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
           />
         ))}
 
-        <DiscardTable view={view} latestDiscard={latestDiscard} activeSeat={step?.type === 'discard' ? step.seat : null} />
+        <DiscardTable
+          view={view}
+          latestDiscard={latestDiscard}
+          activeSeat={step?.type === 'discard' ? step.seat : null}
+          drop={myTurn && dragZone !== 'none' ? (dragZone === 'table' ? 'over' : 'ready') : null}
+        />
         <Callouts view={view} />
 
         <section className={`panel me${myTurn ? ' active' : ''}`} aria-label="Your hand">
-          <SeatHeader player={me} label={me.name} isDealer={view.dealer === HUMAN_SEAT} active={myTurn} />
+          <SeatHeader
+            player={me}
+            label={me.name}
+            isDealer={view.dealer === HUMAN_SEAT}
+            active={myTurn}
+            status={
+              handOrder !== null && (
+                <button className="btn ghost small sort-btn" onClick={() => setHandOrder(null)} title="Put your hand back in sorted order">
+                  Sort hand
+                </button>
+              )
+            }
+          />
           <div className="my-tiles">
             <HandRow
-              concealed={me.concealed ?? []}
-              drawn={step?.type === 'discard' && step.seat === HUMAN_SEAT ? step.drawn : null}
+              arrangement={arrangement}
               selected={selected}
               canDiscard={myTurn}
               onTileClick={onTileClick}
+              onMove={(tile, index) => setHandOrder(moveTile(arrangement, tile, index))}
+              onDropDiscard={onDropDiscard}
+              onDragZone={setDragZone}
               suggested={hint?.best.tile ?? null}
               dealing={dealing}
             />
@@ -312,18 +347,19 @@ function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hi
 /** Shortcuts: W win, P pung, K kong, C chow, Space/Esc pass, Enter discard, arrows move selection. */
 function useKeyboard(
   view: PlayerView,
+  handOrder: TileId[],
   selected: TileId | null,
   setSelected: (t: TileId | null) => void,
   act: (a: Action) => void,
   extra: Record<string, () => void>,
 ) {
   // Read the latest values through a ref so the listener is registered once.
-  const latest = useRef({ view, selected, setSelected, act, extra });
-  latest.current = { view, selected, setSelected, act, extra };
+  const latest = useRef({ view, handOrder, selected, setSelected, act, extra });
+  latest.current = { view, handOrder, selected, setSelected, act, extra };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
-      const { view, selected, setSelected, act, extra } = latest.current;
+      const { view, handOrder, selected, setSelected, act, extra } = latest.current;
       // Don't steal keys from an open dialog (the hand review or the guide).
       if (document.querySelector('.modal.review, .modal.guide-modal')) return;
       const claim = (type: ClaimDecision['type']) =>
@@ -342,10 +378,8 @@ function useKeyboard(
       else if (key === 'enter' && selected !== null) {
         action = view.legal.find((a) => a.type === 'discard' && a.tile === selected);
       } else if ((key === 'arrowleft' || key === 'arrowright') && view.legal.some((a) => a.type === 'discard')) {
-        const tiles = [...(view.players[view.seat].concealed ?? [])].sort((a, b) => a - b);
-        const step = view.step;
-        const drawn = step?.type === 'discard' ? step.drawn : null;
-        const ordered = [...tiles.filter((t) => t !== drawn), ...(drawn !== null ? [drawn] : [])];
+        // In the order the tiles are shown.
+        const ordered = handOrder;
         const i = selected === null ? -1 : ordered.indexOf(selected);
         const next = key === 'arrowright' ? Math.min(ordered.length - 1, i + 1) : Math.max(0, i === -1 ? ordered.length - 1 : i - 1);
         setSelected(ordered[next]);

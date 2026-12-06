@@ -9,6 +9,8 @@ interface DiscardTableProps {
   latestDiscard: TileId | null;
   /** Seat whose turn it is (null when none). */
   activeSeat: number | null;
+  /** A tile is being dragged: 'ready' to drop here, or 'over' the table now. */
+  drop?: 'ready' | 'over' | null;
 }
 
 /** Each seat's pond sits on its own side, pinwheel-style, like a real table. */
@@ -20,7 +22,7 @@ const DENSE_AFTER: Record<string, number> = { top: 20, bottom: 20, left: 24, rig
  * The shared table: every player's discards in one place, around a centre
  * showing the round, the wall and whose turn it is.
  */
-export function DiscardTable({ view, latestDiscard, activeSeat }: DiscardTableProps) {
+export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardTableProps) {
   const total = 144 - 53 - view.settings.reservedTiles;
   const ref = useRef<HTMLElement>(null);
 
@@ -35,7 +37,7 @@ export function DiscardTable({ view, latestDiscard, activeSeat }: DiscardTablePr
 
   const low = view.phase === 'playing' && view.wallRemaining <= 10;
   return (
-    <section className="table" aria-label="Discards" ref={ref}>
+    <section className={`table${drop ? ` drop-${drop}` : ''}`} aria-label="Discards" ref={ref} data-drop-label="Drop to discard">
       {view.players.map((p) => {
         const rel = relationOf(p.seat, view.seat);
         return (

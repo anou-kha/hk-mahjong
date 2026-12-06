@@ -2040,3 +2040,73 @@ kbd {
     transition: none !important;
   }
 }
+
+/* ================= Dragging tiles =================
+   Drag to rearrange your hand; drag onto the table to discard. */
+.hand-row {
+  position: relative; /* offsetParent for the slide animation */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hand-row .tile {
+  touch-action: none; /* a drag, not a scroll, on touch screens */
+  cursor: grab;
+}
+.hand-row.is-dragging,
+.hand-row.is-dragging .tile {
+  cursor: grabbing;
+}
+/* While dragging, nothing in the row lifts on hover. */
+.hand-row.is-dragging .tile.clickable:hover:not(.selected) {
+  transform: none;
+}
+/* The empty slot the dragged tile will drop into. */
+.tile.drag-source {
+  opacity: 0.28;
+}
+.tile.drag-source .tile-face {
+  stroke: var(--accent);
+  stroke-dasharray: 6 4;
+  stroke-width: 2.5;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  transform: rotate(-3deg) scale(1.06);
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.3));
+  transition: transform 0.12s ease-out;
+}
+.drag-ghost.over-table {
+  transform: rotate(0deg) scale(0.9);
+}
+.sort-btn {
+  margin-left: 4px;
+  font-style: normal;
+}
+
+.table {
+  position: relative;
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+.table.drop-ready {
+  box-shadow: inset 0 0 0 2px var(--accent-soft);
+}
+.table.drop-over {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.table.drop-over::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}

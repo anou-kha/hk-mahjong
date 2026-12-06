@@ -36,7 +36,7 @@ export function ActionBar({ view, claimDeadline, claimSeconds, selected, onAct, 
     return (
       <div className="action-bar mine">
         <span className="prompt">
-          {step.source === 'claim' ? 'Discard a tile to finish your claim.' : 'Your turn: click a tile, then click it again to discard.'}
+          {step.source === 'claim' ? 'Discard a tile to finish your claim.' : 'Your turn: click a tile twice, or drag it to the table, to discard.'}
         </span>
         <div className="buttons">
           {onHint && (

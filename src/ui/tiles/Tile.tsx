@@ -24,13 +24,14 @@ interface TileProps {
   onClick?: () => void;
   title?: string;
   style?: CSSProperties;
+  className?: string;
 }
 
-export function Tile({ tile, kind, hidden, size = 'md', selected, highlight, suggested, flagged, dim, onClick, title, style }: TileProps) {
+export function Tile({ tile, kind, hidden, size = 'md', selected, highlight, suggested, flagged, dim, onClick, title, style, className }: TileProps) {
   const showLabel = useContext(TileLabelContext);
   const k = hidden ? null : (kind ?? (tile !== undefined && tile >= 0 ? kindOf(tile) : null));
   const name = k === null ? 'Hidden tile' : kindName(k);
-  const cls = ['tile', `tile-${size}`, selected && 'selected', highlight && 'highlight', suggested && 'suggested', flagged && 'flagged', dim && 'dim', onClick && 'clickable']
+  const cls = ['tile', `tile-${size}`, selected && 'selected', highlight && 'highlight', suggested && 'suggested', flagged && 'flagged', dim && 'dim', onClick && 'clickable', className]
     .filter(Boolean)
     .join(' ');
   const svg = <TileSvg kind={k} showLabel={showLabel} />;
