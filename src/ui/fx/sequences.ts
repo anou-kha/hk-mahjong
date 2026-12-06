@@ -107,7 +107,7 @@ export function kongWrath(meld: Element, delay = 0): void {
   coil(meld, GOLD_DRAGON, { duration: D * 0.9, turns: 1.6, delay: delay + 120 });
   // Power gathers, the dragon roars, and the slam brings the thunder.
   fx.sfx('charge', delay, { length: (slam - delay) / 1000 });
-  fx.sfx('roar', delay + D * 0.25, { length: 1 });
+  fx.sfx('roar', delay + D * 0.25, { length: 1.3 });
   fx.after(slam, () => lightning(meld));
 }
 
@@ -350,7 +350,7 @@ async function dragonsAscension(b: Board, f: WinFinale, { run, names, total }: F
   await run.wait(roarAt);
   if (run.cancelled) return;
   roar(mouth, ['#ffffff', ...GOLD], 'var(--gold-200)');
-  fx.sfx('roar', 0, { length: 1.5 });
+  fx.sfx('roar');
   winSounds(f, true);
   fx.banner({ zh: '食糊', en: headline(f, names), tone: 'gold', duration: D - roarAt + fx.t(100) });
   if (f.youWon) confettiShower();
@@ -386,7 +386,7 @@ async function wrathOfTheDragon(b: Board, f: WinFinale, { run, names, total }: F
   await run.wait(roarAt);
   if (run.cancelled) return;
   roar(mouth, ['#ffe08a', ...CRIMSON], 'var(--crimson-300)');
-  fx.sfx('roarCrimson', 0, { length: 1.7 });
+  fx.sfx('roarCrimson');
   fx.sfx('fire', 100, { pan: panOf(mouth.x), panTo: panOf(b.c.x) });
   winSounds(f, true);
   // Fire rolls from the winner's side across the table.

@@ -1,12 +1,13 @@
 /**
- * Sound effects, synthesised with the Web Audio API (no audio files).
+ * Sound effects with the Web Audio API.
  *
- * Tile sounds are short filtered noise bursts (a "clack" is mostly a bright
- * click plus a lower knock); musical cues are bell-like tones on a pentatonic
- * scale. The big moments (the finales and Ridiculous Mode) add a gong, a
- * dragon's roar, thunder, a rising string swell, a phoenix's cry and a choir,
- * all built from oscillators and noise and sent through a synthesised hall
- * reverb.
+ * Most are synthesised: tile sounds are short filtered noise bursts (a
+ * "clack" is mostly a bright click plus a lower knock); musical cues are
+ * bell-like tones on a pentatonic scale; the swell, phoenix, choir, wind and
+ * whooshes are built from oscillators and noise. The gongs, thunder and the
+ * dragons' roars are recordings (samples/, see CREDITS.md), loaded once the
+ * first sound plays; until they arrive, synthesised stand-ins play instead.
+ * Everything big goes through a synthesised hall reverb.
  *
  * Two paths: `play` for the sounds of play itself, and `fx` for the
  * theatrical ones, which go through their own bus so a skipped finale can
@@ -17,6 +18,24 @@
  */
 
 import type { Cue } from './cues';
+import gongUrl from './samples/gong.mp3';
+import gongSoftUrl from './samples/gong-soft.mp3';
+import roarCrimsonUrl from './samples/roar-crimson.mp3';
+import roarUrl from './samples/roar.mp3';
+import templeBellUrl from './samples/temple-bell.mp3';
+import thunder1Url from './samples/thunder-1.mp3';
+import thunder2Url from './samples/thunder-2.mp3';
+
+const SAMPLES = {
+  gong: gongUrl,
+  gongSoft: gongSoftUrl,
+  templeBell: templeBellUrl,
+  roar: roarUrl,
+  roarCrimson: roarCrimsonUrl,
+  thunder1: thunder1Url,
+  thunder2: thunder2Url,
+};
+type Sample = keyof typeof SAMPLES;
 
 type Ctx = BaseAudioContext;
 
@@ -94,6 +113,8 @@ export class SoundEngine {
   private big: { dry: GainNode; verb: GainNode } | null = null;
   private verbIn: AudioNode | null = null;
   private out: AudioNode | null = null;
+  private samples = new Map<Sample, AudioBuffer>();
+  private loading: Promise<void> | null = null;
   private enabled = true;
   private volume = 0.6;
 
@@ -147,9 +168,68 @@ export class SoundEngine {
       this.verbIn = verb;
       this.main = { dry: this.master, verb };
       this.newBigBus();
+      this.loading = this.load(ctx);
     }
     if (this.ctx instanceof AudioContext && this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
+  }
+
+  /** Fetch and decode the recordings (each failure just leaves its stand-in). */
+  private async load(ctx: Ctx): Promise<void> {
+    await Promise.all(
+      (Object.entries(SAMPLES) as [Sample, string][]).map(async ([name, url]) => {
+        try {
+          const data = await (await fetch(url)).arrayBuffer();
+          this.samples.set(name, await ctx.decodeAudioData(data));
+        } catch {
+          // Offline, or an old browser: the synthesised version plays.
+        }
+      }),
+    );
+  }
+
+  /** Resolves once the recordings have loaded (or failed to). */
+  ready(): Promise<void> {
+    this.ensure(true);
+    return this.loading ?? Promise.resolve();
+  }
+
+  /**
+   * Play a recording; false if it hasn't loaded. `length` cuts it short with
+   * a fade, `rate` plays it slower and lower (or faster and higher), and
+   * `lowpass` muffles it (for distance).
+   */
+  private sample(
+    ctx: Ctx,
+    name: Sample,
+    at: number,
+    out: AudioNode,
+    o: { gain: number; rate?: number; length?: number; lowpass?: number },
+  ): boolean {
+    const buffer = this.samples.get(name);
+    if (!buffer) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = o.rate ?? 1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(o.gain, at);
+    const full = buffer.duration / (o.rate ?? 1);
+    if (o.length && o.length < full) {
+      const fade = Math.min(0.6, o.length * 0.35);
+      g.gain.setValueAtTime(o.gain, at + o.length - fade);
+      g.gain.linearRampToValueAtTime(0, at + o.length);
+      src.stop(at + o.length + 0.02);
+    }
+    let node: AudioNode = src;
+    if (o.lowpass) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = o.lowpass;
+      node = node.connect(lp);
+    }
+    node.connect(g).connect(out);
+    src.start(at);
+    return true;
   }
 
   private hall(ctx: Ctx, seconds: number): AudioBuffer {
@@ -682,24 +762,26 @@ export class SoundEngine {
     const v = (wet: number, gain = 1) => this.voice(big, wet, gain);
     const len = o.length;
     switch (name) {
+      // Recordings where they've loaded; synthesised stand-ins until then.
       case 'gong':
-        this.gong(ctx, t, v(0.5), 98, 0.55, 4.5);
+        if (!this.sample(ctx, 'gong', t, v(0.35), { gain: 0.8 })) this.gong(ctx, t, v(0.5), 98, 0.55, 4.5);
         break;
       case 'gongSoft':
-        this.gong(ctx, t, v(0.5), 131, 0.3, 3.2);
+        if (!this.sample(ctx, 'gongSoft', t, v(0.35), { gain: 0.6 })) this.gong(ctx, t, v(0.5), 131, 0.3, 3.2);
         break;
       case 'templeBell':
-        // Far away: mostly hall, little direct sound.
-        this.gong(ctx, t, v(1.4, 0.45), 165, 0.4, 3.5);
+        // Far away: muffled, and mostly hall.
+        if (!this.sample(ctx, 'templeBell', t, v(1.3), { gain: 0.22, lowpass: 2200 })) this.gong(ctx, t, v(1.4, 0.45), 165, 0.4, 3.5);
         break;
       case 'roar':
-        this.roar(ctx, t, v(0.3), 0.32, len ?? 1.4, 1);
+        if (!this.sample(ctx, 'roar', t, v(0.3), { gain: 0.75, length: len })) this.roar(ctx, t, v(0.3), 0.32, len ?? 1.4, 1);
         break;
       case 'roarCrimson':
-        this.roar(ctx, t, v(0.35), 0.36, len ?? 1.6, 0.8);
+        if (!this.sample(ctx, 'roarCrimson', t, v(0.35), { gain: 0.8, length: len })) this.roar(ctx, t, v(0.35), 0.36, len ?? 1.6, 0.8);
         break;
       case 'thunder':
-        this.thunder(ctx, t, v(0.35), 0.85, len ?? 2.6);
+        if (!this.sample(ctx, Math.random() < 0.5 ? 'thunder1' : 'thunder2', t, v(0.3), { gain: 0.65, length: len }))
+          this.thunder(ctx, t, v(0.35), 0.85, len ?? 2.6);
         break;
       case 'impact':
         this.impact(ctx, t, v(0.25), 0.6);

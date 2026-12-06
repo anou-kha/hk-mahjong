@@ -55,9 +55,9 @@ const MOMENTS: [string, Step[]][] = [
 
 const RIDICULOUS: [string, Step[]][] = [
   ['Pung: jade dragon', [[0, 'pung'], [0.15, 'whoosh', { length: 0.8, pan: -0.3, panTo: 0.3 }], [0.95, 'jade']]],
-  ['Kong: Dragon’s Wrath', [[0, 'kong'], [0.2, 'charge', { length: 1.17 }], [0.58, 'roar', { length: 1 }], [1.37, 'thunder']]],
-  ['Dragon’s Ascension (win)', [[0, 'whoosh', { length: 1.3, pan: -0.8, panTo: 0.8 }], [1.45, 'roar', { length: 1.5 }], [1.45, 'gong'], [1.57, 'winMine'], [3.4, 'twinkle']]],
-  ['Wrath of the Dragon (dealt in)', [[0, 'impact'], [0, 'rumble', { length: 2.4 }], [1.35, 'roarCrimson', { length: 1.7 }], [1.45, 'fire'], [1.6, 'dealtIn'], [3.5, 'twinkle']]],
+  ['Kong: Dragon’s Wrath', [[0, 'kong'], [0.2, 'charge', { length: 1.17 }], [0.58, 'roar', { length: 1.3 }], [1.37, 'thunder']]],
+  ['Dragon’s Ascension (win)', [[0, 'whoosh', { length: 1.3, pan: -0.8, panTo: 0.8 }], [1.45, 'roar'], [1.45, 'gong'], [1.57, 'winMine'], [3.4, 'twinkle']]],
+  ['Wrath of the Dragon (dealt in)', [[0, 'impact'], [0, 'rumble', { length: 2.4 }], [1.35, 'roarCrimson'], [1.45, 'fire'], [1.6, 'dealtIn'], [3.5, 'twinkle']]],
   ['Phoenix Rebirth (self-draw)', [[0, 'swell', { length: 1.53 }], [0.7, 'phoenix'], [1.53, 'gong'], [1.65, 'winMine'], [3.5, 'twinkle']]],
   ['The Silent Kingdom (drawn)', [[0, 'wind', { length: 2.7 }], [0.5, 'templeBell']]],
   ['New hand seal', [[0.45, 'stamp']]],
@@ -106,7 +106,7 @@ export function SoundBench() {
         <button className="btn small" onClick={() => sound.hush()}>
           Stop big sounds
         </button>
-        <span className="muted small">The effect buttons above play their sounds too.</span>
+        <span className="muted small">The effect buttons above play their sounds too. Gongs, thunder and roars are recordings (they load with the first sound).</span>
       </div>
       {group(
         'Play',
