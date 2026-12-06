@@ -8,6 +8,7 @@
 import { currentMotion } from '../motion/motion';
 import { sound, type Big, type BigOptions } from '../sound/sound';
 import { Particles, type BurstOptions } from './particles';
+import { quality } from './quality';
 import { Theatre } from './theatre';
 
 export interface Point {
@@ -241,7 +242,7 @@ class Stage {
    */
   camera(target: Element, zoom: number, duration: number): () => void {
     const board = document.querySelector<HTMLElement>('.board');
-    if (!board) return () => {};
+    if (!board || !quality.detail.camera) return () => {};
     const b = board.getBoundingClientRect();
     const c = centre(target);
     const root = document.documentElement;

@@ -3,8 +3,7 @@ import type { PlayerView } from '../../engine';
 import { currentMotion } from '../motion/motion';
 import { cuesFor, finaleDuration, finaleFor } from './cues';
 import { handStart, playCue, playFinale } from './effects';
-import { warmCreaturesSoon } from './creatures/warm';
-import { turnTrail } from './ridiculous';
+import { loadRidiculous, ridiculousNow } from './lazyRidiculous';
 import { fx } from './stage';
 
 const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
@@ -30,7 +29,21 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
 
   // Ridiculous Mode: get the creatures' first-draw cost out of the way early.
   const ridiculous = currentMotion().ridiculous;
-  useEffect(() => (ridiculous ? warmCreaturesSoon() : undefined), [ridiculous]);
+  // With Ridiculous Mode on, fetch its effects and get the creatures ready.
+  useEffect(() => {
+    if (!ridiculous) return;
+    let gone = false;
+    let stop = () => {};
+    loadRidiculous()
+      .then((r) => {
+        if (!gone) stop = r.warmCreaturesSoon();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, [ridiculous]);
 
   // A new hand opens with a small card; the first one too, if it's just been dealt.
   const announced = useRef(-1);
@@ -50,7 +63,7 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
     const before = lastActive.current;
     lastActive.current = activeSeat;
     if (activeSeat === null || before === null || activeSeat === before) return;
-    if (currentMotion().ridiculous) turnTrail(activeSeat);
+    if (currentMotion().ridiculous) ridiculousNow()?.turnTrail(activeSeat);
   }, [activeSeat]);
 
   // Layout effect: effects start before the browser paints the new state, so
@@ -92,6 +105,24 @@ export function FxLayer({ view, onFinale }: FxLayerProps) {
       total,
     ).then(done, done);
   }, [view.log, view.handNumber, view.result, view.seat, view.players]);
+
+  // Effects are placed for the layout they started in. If the window really
+  // changes shape (a phone turned, a window resized; not a mobile address bar
+  // sliding away), clear them, which takes a finale straight to the result.
+  useEffect(() => {
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    const onResize = () => {
+      const nw = window.innerWidth;
+      const nh = window.innerHeight;
+      if (Math.abs(nw - w) < 40 && Math.abs(nh - h) < nh * 0.15) return;
+      w = nw;
+      h = nh;
+      fx.skip();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // While a finale plays, any click, tap or Esc/Space/Enter skips it. The
   // listener doesn't block anything: the click still does what it would.

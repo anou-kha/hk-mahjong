@@ -20,6 +20,7 @@ import type { Finale } from './cues';
 import { cloud, lightning } from './ridiculous';
 import { BLOSSOM, centre, CONFETTI, CRIMSON, findTile, fx, GOLD, JADE, seatPanel, type Point, type Run } from './stage';
 import type { Actor, Stagehands } from './theatre';
+import { winSounds } from './winSounds';
 
 /** Stereo position for a point on screen, -1 to 1. */
 const panOf = (x: number) => clamp((x / innerWidth) * 2 - 1, -1, 1) * 0.8;
@@ -176,22 +177,6 @@ export function springOfSeasons(tile: Element): void {
 }
 
 /* ---------- Finales ---------- */
-
-/** The banner's sounds: a gong and bells if you won, a sorry slide if you dealt in. */
-export function winSounds(f: Extract<Finale, { kind: 'win' }>, ridiculous = false): void {
-  if (f.youWon) {
-    fx.sfx('gong');
-    fx.sfx(f.limit ? 'winLimit' : 'winMine', 120);
-  } else if (f.dealtIn) {
-    if (!ridiculous) fx.sfx('gongSoft');
-    fx.sfx('dealtIn', 250);
-  } else {
-    fx.sfx('gongSoft');
-    fx.sfx('winOther', 150);
-  }
-  // A limit hand is the rare event: a choir, whoever won it.
-  if (f.limit) fx.sfx('choir', 200, { length: 2.8 });
-}
 
 /** Darken the edges of the screen (beneath the creatures). */
 function vignette(tone: 'dark' | 'crimson', duration: number): () => void {

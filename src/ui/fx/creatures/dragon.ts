@@ -9,6 +9,7 @@
  * behind go on the back canvas (or are faded on the front one).
  */
 
+import { quality } from '../quality';
 import type { Actor, Stagehands } from '../theatre';
 
 export interface DragonPalette {
@@ -192,7 +193,10 @@ function drawRun(ctx: CanvasRenderingContext2D, segs: Seg[], from: number, to: n
     leg(ctx, segs[i], u, Math.sin(time * 7 + phase) * 0.4, side, pal);
   }
 
-  // Dorsal flames.
+  // Glow and scales are the costly parts; they go first.
+  const finery = quality.detail.finery;
+
+  // Dorsal flames (cheap, and they make it a dragon: kept at every detail level).
   ctx.fillStyle = pal.fin;
   ctx.strokeStyle = pal.finTip;
   ctx.lineWidth = 0.8 * u;
@@ -207,8 +211,10 @@ function drawRun(ctx: CanvasRenderingContext2D, segs: Seg[], from: number, to: n
 
   // The body, glowing.
   ctx.save();
-  ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 14 * u;
+  if (finery) {
+    ctx.shadowColor = pal.glow;
+    ctx.shadowBlur = 14 * u;
+  }
   ctx.fillStyle = pal.body;
   ribbon(ctx, segs, from, to, 1, -1);
   ctx.fill();
@@ -242,7 +248,7 @@ function drawRun(ctx: CanvasRenderingContext2D, segs: Seg[], from: number, to: n
   // Scales: rows of arcs opening towards the head.
   ctx.lineWidth = 0.7 * u;
   ctx.beginPath();
-  for (let i = Math.max(from, 3); i <= to; i++) {
+  for (let i = Math.max(from, 3); finery && i <= to; i++) {
     const g = segs[i];
     if (g.s > 0.93) break;
     const a = Math.atan2(g.hy, g.hx);
@@ -395,8 +401,10 @@ function head(ctx: CanvasRenderingContext2D, g: Seg, u: number, pose: DragonPose
 
   // Skull and snout.
   ctx.save();
-  ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 10;
+  if (quality.detail.finery) {
+    ctx.shadowColor = pal.glow;
+    ctx.shadowBlur = 10;
+  }
   ctx.fillStyle = pal.body;
   ctx.beginPath();
   ctx.moveTo(-8, -3);
@@ -495,9 +503,12 @@ export class DragonActor implements Actor {
   draw(t: number, s: Stagehands): boolean {
     const o = this.o;
     if (t > o.duration) return false;
-    const count = o.segments ?? 60;
+    // Fewer, longer segments where the device is struggling; the same length overall.
+    const k = quality.detail.segments;
+    const count = Math.max(12, Math.round((o.segments ?? 60) * k));
+    const spacing = (o.spacing * (o.segments ?? 60)) / count;
     const spine: SpinePoint[] = [];
-    for (let i = 0; i < count; i++) spine.push(o.path(t - i * o.spacing));
+    for (let i = 0; i < count; i++) spine.push(o.path(t - i * spacing));
     const pose = { u: o.u, jaw: o.jaw?.(t) ?? 0, t };
     const alpha = Math.max(0, Math.min(1, o.alpha?.(t) ?? 1));
     if (alpha <= 0) return true;

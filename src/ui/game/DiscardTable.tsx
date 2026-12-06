@@ -76,7 +76,7 @@ export function DiscardTable({ view, latestDiscard, activeSeat, drop }: DiscardT
             <strong>{view.wallRemaining}</strong>
           </div>
           <div className="meter">
-            <div className="meter-fill" style={{ width: `${Math.min(100, (view.wallRemaining / total) * 100)}%` }} />
+            <div className="meter-fill" style={{ transform: `scaleX(${Math.min(1, view.wallRemaining / total)})` }} />
           </div>
         </div>
       </div>

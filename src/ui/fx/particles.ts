@@ -4,6 +4,8 @@
  * caps how many exist at once (fewer on phones), and clears itself when done.
  */
 
+import { quality } from './quality';
+
 export type ParticleShape = 'spark' | 'mote' | 'petal' | 'paper' | 'feather' | 'ember';
 
 interface Particle {
@@ -86,8 +88,12 @@ export class Particles {
       this.timers.add(t);
       return;
     }
+    // Fewer particles where the device is struggling (see quality.ts).
+    const { particles } = quality.detail;
+    const cap = Math.round(this.cap * particles);
+    const count = Math.max(1, Math.round(o.count * particles));
     const spawn = () => {
-      if (this.list.length >= this.cap) return;
+      if (this.list.length >= cap) return;
       const a = (o.angle ?? 0) + rand(-1, 1) * (o.spread ?? Math.PI);
       const v = rand(...o.speed);
       this.list.push({
@@ -109,13 +115,13 @@ export class Particles {
         colour: pick(o.colours),
       });
     };
-    for (let i = 0; i < o.count; i++) {
+    for (let i = 0; i < count; i++) {
       if (o.stagger) {
         const t = setTimeout(() => {
           this.timers.delete(t);
           spawn();
           this.start();
-        }, (i / o.count) * o.stagger);
+        }, (i / count) * o.stagger);
         this.timers.add(t);
       } else spawn();
     }
@@ -142,7 +148,7 @@ export class Particles {
   private resize(): void {
     const c = this.canvas;
     if (!c) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.cap > 200 ? 2 : 1.5);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.cap > 200 ? 2 : 1.5, quality.detail.dpr);
     const w = Math.round(window.innerWidth * this.dpr);
     const h = Math.round(window.innerHeight * this.dpr);
     if (c.width !== w || c.height !== h) {
@@ -158,6 +164,7 @@ export class Particles {
     // Cap the step so a background tab doesn't fling everything off-screen.
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    quality.tick(now);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

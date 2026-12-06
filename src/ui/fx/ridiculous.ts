@@ -8,6 +8,7 @@
 import { XIANGYUN } from '../art/cloud';
 import { WIND_CHARS, WIND_NAMES } from '../format';
 import type { Wind } from '../../engine';
+import { quality } from './quality';
 import { centre, fx, GOLD, JADE, type Point } from './stage';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -164,6 +165,8 @@ export function trail(
 
 /** The turn passes: a small gold trail from the centre to the new player's side. */
 export function turnTrail(seat: number): void {
+  // Every turn: the first thing to go on a struggling device.
+  if (!quality.detail.turnTrail) return;
   const dial = document.querySelector('.board .turn-dial');
   const pond = document.querySelector(`.board [data-pond="${seat}"]`);
   if (!dial || !pond) return;

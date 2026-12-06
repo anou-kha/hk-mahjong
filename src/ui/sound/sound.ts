@@ -214,11 +214,11 @@ export class SoundEngine {
     const g = ctx.createGain();
     g.gain.setValueAtTime(o.gain, at);
     const full = buffer.duration / (o.rate ?? 1);
-    if (o.length && o.length < full) {
-      const fade = Math.min(0.6, o.length * 0.35);
-      g.gain.setValueAtTime(o.gain, at + o.length - fade);
-      g.gain.linearRampToValueAtTime(0, at + o.length);
-      src.stop(at + o.length + 0.02);
+    const cut = !!o.length && o.length < full;
+    if (cut) {
+      const fade = Math.min(0.6, o.length! * 0.35);
+      g.gain.setValueAtTime(o.gain, at + o.length! - fade);
+      g.gain.linearRampToValueAtTime(0, at + o.length!);
     }
     let node: AudioNode = src;
     if (o.lowpass) {
@@ -229,6 +229,8 @@ export class SoundEngine {
     }
     node.connect(g).connect(out);
     src.start(at);
+    // A source can only be told when to stop once it has been started.
+    if (cut) src.stop(at + o.length! + 0.02);
     return true;
   }
 

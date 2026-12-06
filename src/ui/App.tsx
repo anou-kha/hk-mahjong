@@ -11,7 +11,8 @@ import { GuideScreen } from './screens/Guide';
 import { HoverMatch } from './tiles/HoverMatch';
 import { Landscape } from './art/Landscape';
 import { TileLabelContext } from './tiles/Tile';
-import { applyMotionSettings, MotionContext, type MotionSettings } from './motion/motion';
+import { applyMotionSettings, currentMotion, MotionContext, type MotionSettings } from './motion/motion';
+import { loadRidiculous } from './fx/lazyRidiculous';
 import { sound } from './sound/sound';
 
 type Screen = 'home' | 'settings' | 'game' | 'stats' | 'guide';
@@ -51,6 +52,11 @@ export function App() {
     [config.animationLevel, config.ridiculous, config.shortAnimations],
   );
   useLayoutEffect(() => applyMotionSettings(motion), [motion]);
+  // Ridiculous Mode's effects are a separate download: fetch them while the
+  // player is still on the menu.
+  useEffect(() => {
+    if (currentMotion().ridiculous) loadRidiculous().catch(() => {});
+  }, [motion]);
 
   const start = (next: GameSession) => {
     session?.dispose();

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { DIFFICULTIES, type Settings } from '../../engine';
+import { quality } from '../fx/quality';
 import { sound } from '../sound/sound';
 import { DEFAULT_CONFIG, type AppConfig, type BotSpeed } from '../../app/config';
 
@@ -170,6 +171,9 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
           onChange={(v) => set('shortAnimations', v)}
         />
         <p className="muted small settings-note">Animations are always off if your system asks for reduced motion.</p>
+        {draft.animationLevel === 'full' && quality.level !== 'high' && (
+          <p className="muted small settings-note">Big effects are running with less detail on this device, to keep them smooth.</p>
+        )}
 
         <Check
           label="Sound effects"

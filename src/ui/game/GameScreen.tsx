@@ -245,9 +245,26 @@ interface SidebarProps {
 
 function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hintPanel }: SidebarProps) {
   const logRef = useRef<HTMLOListElement>(null);
-  const lines = view.log
-    .map((e, i) => ({ i, text: describeEvent(e, (s) => view.players[s].name), tile: 'tile' in e ? e.tile : null }))
-    .filter((l) => l.text !== null);
+  // Each event is described once, not on every move. (Views copy the log, so
+  // events are keyed by position, type and tile: the log only grows within a
+  // hand, and a hidden tile shows up in the key once it's revealed.)
+  const names = JSON.stringify(view.players.map((p) => p.name));
+  const described = useRef({ key: '', cache: new Map<string, string | null>() });
+  const cacheKey = `${view.handNumber}|${names}`;
+  if (described.current.key !== cacheKey) described.current = { key: cacheKey, cache: new Map() };
+  const lines = useMemo(() => {
+    const { cache } = described.current;
+    const nameOf: string[] = JSON.parse(names);
+    return view.log
+      .map((e, i) => {
+        const tile = 'tile' in e ? e.tile : null;
+        const key = `${i}:${e.type}:${tile}`;
+        let text = cache.get(key);
+        if (text === undefined) cache.set(key, (text = describeEvent(e, (s) => nameOf[s])));
+        return { i, text, tile };
+      })
+      .filter((l) => l.text !== null);
+  }, [view.log, names]);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [lines.length, tab]);

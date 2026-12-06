@@ -22,12 +22,18 @@ interface TileProps {
   flagged?: boolean;
   dim?: boolean;
   onClick?: () => void;
+  /**
+   * Always a button, clickable or not (your hand, whose tiles are clickable
+   * only on your turn). Switching between a button and a span would make
+   * React rebuild every tile, SVG and all, each time the turn changes.
+   */
+  interactive?: boolean;
   title?: string;
   style?: CSSProperties;
   className?: string;
 }
 
-export function Tile({ tile, kind, hidden, size = 'md', selected, highlight, suggested, flagged, dim, onClick, title, style, className }: TileProps) {
+export function Tile({ tile, kind, hidden, size = 'md', selected, highlight, suggested, flagged, dim, onClick, interactive, title, style, className }: TileProps) {
   const showLabel = useContext(TileLabelContext);
   const k = hidden ? null : (kind ?? (tile !== undefined && tile >= 0 ? kindOf(tile) : null));
   const name = k === null ? 'Hidden tile' : kindName(k);
@@ -35,9 +41,23 @@ export function Tile({ tile, kind, hidden, size = 'md', selected, highlight, sug
     .filter(Boolean)
     .join(' ');
   const svg = <TileSvg kind={k} showLabel={showLabel} />;
-  if (onClick) {
+  if (onClick || interactive) {
+    // Not `disabled` when inactive: disabled buttons get no mouse events, and
+    // the hand can be dragged to rearrange it at any time.
     return (
-      <button type="button" className={cls} onClick={onClick} title={title ?? name} aria-label={name} aria-pressed={selected} data-k={k ?? undefined} data-t={tile} style={style}>
+      <button
+        type="button"
+        className={cls}
+        onClick={onClick}
+        aria-disabled={onClick ? undefined : true}
+        tabIndex={onClick ? undefined : -1}
+        title={title ?? name}
+        aria-label={name}
+        aria-pressed={selected}
+        data-k={k ?? undefined}
+        data-t={tile}
+        style={style}
+      >
         {svg}
       </button>
     );

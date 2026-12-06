@@ -181,6 +181,7 @@ export function HandRow({ arrangement, selected, canDiscard, onTileClick, onMove
       selected={t === selected && t !== dragged}
       suggested={t === suggested && t !== selected && t !== dragged}
       className={t === dragged ? 'drag-source' : undefined}
+      interactive
       onClick={
         canDiscard
           ? () => {
