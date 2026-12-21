@@ -14,9 +14,11 @@ interface ResultModalProps {
   onNext: () => void;
   onHide: () => void;
   onReview: () => void;
+  /** Take back your last move in this hand (only when undo is on and there is one). */
+  onUndo?: () => void;
 }
 
-export function ResultModal({ view, state, onNext, onHide, onReview }: ResultModalProps) {
+export function ResultModal({ view, state, onNext, onHide, onReview, onUndo }: ResultModalProps) {
   const result = view.result!;
   const hand = state.hand!;
   const nameOf = (s: number) => view.players[s].name;
@@ -80,6 +82,11 @@ export function ResultModal({ view, state, onNext, onHide, onReview }: ResultMod
             {nextNotes.join(' ')} Hand seed {hand.seed}
           </span>
           <div className="buttons">
+            {onUndo && (
+              <button className="btn" onClick={onUndo} title="Take back your last move (shortcut: U)">
+                Undo
+              </button>
+            )}
             <button className="btn" onClick={onReview}>
               Review hand
             </button>

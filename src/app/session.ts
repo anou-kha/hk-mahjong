@@ -14,6 +14,7 @@ import {
   getPlayerView,
   pendingSeats,
   randomSeed,
+  replay,
   reviewHand,
   type Action,
   type Bot,
@@ -35,14 +36,21 @@ export interface SessionSnapshot {
   /** When the human's claim prompt auto-passes (epoch ms), if one is open. */
   claimDeadline: number | null;
   actionCount: number;
+  /** Undo is on and there is a decision of yours in this hand to take back. */
+  canUndo: boolean;
 }
 
 export interface SessionOptions {
   persist?: (game: SavedGame) => void;
-  /** Called once when a hand finishes, with the review of the human's play. */
+  /** Called once when a hand finishes, with the review of the human's play. Not called for a hand in which you used undo. */
   onHandEnd?: (state: GameState, review: HandReview | null) => void;
-  /** Called once when the game finishes. */
+  /** Called once when the game finishes. Not called for a game in which you used undo. */
   onGameEnd?: (state: GameState) => void;
+  /**
+   * Called when an undo takes back the end of a hand (or of the game) that was
+   * already reported to onHandEnd (onGameEnd), so its record can be removed.
+   */
+  onUnrecord?: (state: GameState, what: { hand: boolean; game: boolean }) => void;
 }
 
 type Listener = () => void;
@@ -58,6 +66,10 @@ export class GameSession {
   private snapshot: SessionSnapshot;
   private disposed = false;
   private reviewCache: { handNumber: number; review: HandReview } | null = null;
+  /** Hand numbers in which you used undo: left out of stats. */
+  private readonly undoneHands: Set<number>;
+  /** The state just before the current hand's deal, and the index of that deal in `actions`. */
+  private handBase: { index: number; state: GameState } | null = null;
 
   static newGame(config: AppConfig, seed: number = randomSeed(), options: SessionOptions = {}): GameSession {
     // Play passes 0 -> 1 -> 2 -> 3, so seat 1 sits on your right and seat 3
@@ -68,7 +80,7 @@ export class GameSession {
   }
 
   static restore(saved: SavedGame, options: SessionOptions = {}): GameSession {
-    return new GameSession(saved.config, saved.state, saved.actions, options);
+    return new GameSession(saved.config, saved.state, saved.actions, options, saved.undoneHands);
   }
 
   private constructor(
@@ -76,9 +88,11 @@ export class GameSession {
     state: GameState,
     actions: Action[],
     private readonly options: SessionOptions,
+    undoneHands: readonly number[] = [],
   ) {
     this.state = state;
     this.actions = [...actions];
+    this.undoneHands = new Set(undoneHands);
     this.bots = [0, 1, 2, 3].map((s) => (s === HUMAN_SEAT ? null : createBot(config.difficulty)));
     this.snapshot = this.buildSnapshot();
     this.schedule();
@@ -124,6 +138,40 @@ export class GameSession {
     return true;
   }
 
+  /**
+   * Take back your last decision in this hand (a discard, kong, win or claim
+   * response, passes included) and every bot move after it. Works after the
+   * hand has ended too, but never reaches into an earlier hand. The hand is
+   * then left out of stats. Returns false if there is nothing to undo.
+   */
+  undo(): boolean {
+    if (this.disposed || !this.config.undo) return false;
+    const target = this.lastDecisionIndex();
+    if (target === null) return false;
+    const prev = this.state;
+    const base = this.currentHandBase();
+    const handNumber = prev.handNumber;
+    // Ends already reported to stats (a hand that used undo never was).
+    const handWasRecorded = !!prev.hand?.result && !this.undoneHands.has(handNumber);
+    const gameWasRecorded = prev.phase === 'gameOver' && this.undoneHands.size === 0;
+
+    this.actions.length = target;
+    this.state = replay(base.state, this.actions.slice(base.index));
+    this.undoneHands.add(handNumber);
+    this.reviewCache = null;
+    // A claim prompt you return to gets a fresh timer.
+    this.claimDeadline = null;
+    this.persist();
+    if (handWasRecorded || gameWasRecorded) this.options.onUnrecord?.(prev, { hand: handWasRecorded, game: gameWasRecorded });
+    this.schedule();
+    return true;
+  }
+
+  /** You used undo in the current hand. */
+  get undoUsedThisHand(): boolean {
+    return this.undoneHands.has(this.state.handNumber);
+  }
+
   /** Deal the next hand (the UI calls this after showing the result). */
   nextHand(): void {
     if (this.state.phase === 'betweenHands') this.apply({ type: 'startHand' });
@@ -141,16 +189,49 @@ export class GameSession {
     const prev = this.state;
     this.state = applyAction(this.state, action);
     this.actions.push(action);
-    this.options.persist?.({ version: 1, config: this.config, state: this.state, actions: this.actions });
+    if (action.type === 'startHand') this.handBase = { index: this.actions.length - 1, state: prev };
+    this.persist();
     this.notifyTransitions(prev);
     this.schedule();
+  }
+
+  private persist(): void {
+    this.options.persist?.({
+      version: 1,
+      config: this.config,
+      state: this.state,
+      actions: this.actions,
+      undoneHands: [...this.undoneHands],
+    });
   }
 
   private notifyTransitions(prev: GameState): void {
     const s = this.state;
     const onHandEnd = this.options.onHandEnd;
-    if (onHandEnd && !prev.hand?.result && s.hand?.result) onHandEnd(s, this.reviewCurrentHand());
-    if (prev.phase !== 'gameOver' && s.phase === 'gameOver') this.options.onGameEnd?.(s);
+    const counts = !this.undoneHands.has(s.handNumber);
+    if (onHandEnd && counts && !prev.hand?.result && s.hand?.result) onHandEnd(s, this.reviewCurrentHand());
+    if (prev.phase !== 'gameOver' && s.phase === 'gameOver' && this.undoneHands.size === 0) this.options.onGameEnd?.(s);
+  }
+
+  /** Index in `actions` of your last decision in the current hand, or null (also if the log lacks this hand's deal). */
+  private lastDecisionIndex(): number | null {
+    let found: number | null = null;
+    for (let i = this.actions.length - 1; i >= 0; i--) {
+      const a = this.actions[i];
+      if (a.type === 'startHand') return found;
+      if (found === null && a.seat === HUMAN_SEAT) found = i;
+    }
+    return null;
+  }
+
+  /** The state before the current hand's deal. After a reload it is rebuilt by replaying the game. */
+  private currentHandBase(): { index: number; state: GameState } {
+    const index = this.actions.map((a) => a.type).lastIndexOf('startHand');
+    if (this.handBase?.index === index) return this.handBase;
+    const s = this.state;
+    const initial = createGame({ seed: s.seed, settings: s.settings, playerNames: s.players.map((p) => p.name) });
+    this.handBase = { index, state: replay(initial, this.actions.slice(0, index)) };
+    return this.handBase;
   }
 
   private clearTimers(): void {
@@ -205,7 +286,7 @@ export class GameSession {
       this.state = applyAction(this.state, action);
       this.actions.push(action);
     }
-    this.options.persist?.({ version: 1, config: this.config, state: this.state, actions: this.actions });
+    this.persist();
     this.notifyTransitions(prev);
     this.schedule();
   }
@@ -222,6 +303,7 @@ export class GameSession {
       config: this.config,
       claimDeadline: this.claimDeadline,
       actionCount: this.actions.length,
+      canUndo: this.config.undo && this.lastDecisionIndex() !== null,
     };
   }
 }

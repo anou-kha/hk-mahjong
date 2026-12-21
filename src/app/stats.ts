@@ -124,6 +124,25 @@ export function recordGame(rec: GameRecord): void {
   save(s);
 }
 
+/** Remove the most recent hand recorded for a game (an undo took that hand's ending back). */
+export function unrecordLastHand(game: number): void {
+  const s = loadStats();
+  for (let i = s.hands.length - 1; i >= 0; i--) {
+    if (s.hands[i].game === game) {
+      s.hands.splice(i, 1);
+      save(s);
+      return;
+    }
+  }
+}
+
+/** Remove a game's record (an undo took its ending back). */
+export function unrecordGame(game: number): void {
+  const s = loadStats();
+  s.games = s.games.filter((g) => g.game !== game);
+  save(s);
+}
+
 // ---------------------------------------------------------------------------
 // Aggregation
 

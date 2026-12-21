@@ -14,6 +14,7 @@ import { ReviewModal } from '../practice/ReviewModal';
 import { TileTracker } from '../practice/TileTracker';
 import { GuideModal } from '../screens/Guide';
 import { ActionBar } from './ActionBar';
+import { ConfirmSkipWin, skipsWin, winAvailable } from './ConfirmSkipWin';
 import { GameOverModal, ResultModal } from './ResultModal';
 import { OpponentPanel, SeatHeader } from './Seats';
 import { HandRow, type DragZone } from './HandRow';
@@ -31,7 +32,7 @@ interface GameScreenProps {
 }
 
 export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onToggleSound }: GameScreenProps) {
-  const { view, state, claimDeadline, config } = useSession(session);
+  const { view, state, claimDeadline, config, canUndo } = useSession(session);
   const [selected, setSelected] = useState<TileId | null>(null);
   const [resultHidden, setResultHidden] = useState(false);
   const [showGameOver, setShowGameOver] = useState(false);
@@ -44,6 +45,8 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   // Your arrangement of the hand (null: kept sorted) and where a drag is.
   const [handOrder, setHandOrder] = useState<HandOrder>(null);
   const [dragZone, setDragZone] = useState<DragZone>('none');
+  // A move that passes up a win, waiting for you to confirm it (and where a dragged discard was dropped).
+  const [pendingSkip, setPendingSkip] = useState<{ action: Action; at?: DOMRect } | null>(null);
   const confettiFor = useRef(-1);
   const endConfetti = useCallback(() => setConfetti(false), []);
   const me = view.players[HUMAN_SEAT];
@@ -57,6 +60,7 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   useEffect(() => {
     setSelected(null);
     setHintRequested(false);
+    setPendingSkip(null);
   }, [stepKey]);
   useEffect(() => {
     setResultHidden(false);
@@ -80,18 +84,39 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   // Hints (on request, or every decision if enabled in settings): a discard on
   // your turn, or what to do with a tile you could claim.
   const claiming = (step?.type === 'claims' || step?.type === 'robKong') && !!step.myOptions;
-  const showHint = (myTurn || claiming) && (hintRequested || config.autoHint);
+  const hintsOn = config.hints;
+  const showHint = hintsOn && (myTurn || claiming) && (hintRequested || config.autoHint);
   const hint: DiscardHint | null = useMemo(() => (showHint && myTurn ? discardHint(view) : null), [showHint, myTurn, view]);
   const claimHint: ClaimHint | null = useMemo(() => (showHint && claiming ? claimAdvice(view) : null), [showHint, claiming, view]);
   const requestHint = () => {
+    if (!hintsOn) return;
     setHintRequested(true);
     setTab('hint');
   };
 
-  const act = (a: Action) => {
-    if (a.type === 'discard') rememberOrigin(a.tile);
+  const perform = (a: Action, at?: DOMRect) => {
+    if (a.type === 'discard') rememberOrigin(a.tile, at);
     session.act(a);
     setSelected(null);
+  };
+
+  /** Your moves go through here: passing up a win asks first (if that's on). */
+  const act = (a: Action, at?: DOMRect) => {
+    if (config.confirmSkipWin && skipsWin(view, a)) {
+      setPendingSkip({ action: a, at });
+      return;
+    }
+    perform(a, at);
+  };
+
+  const undo = () => {
+    if (!session.undo()) return;
+    setPendingSkip(null);
+    setResultHidden(false);
+    setReviewOpen(false);
+    setShowGameOver(false);
+    // Win it again and the confetti comes back.
+    confettiFor.current = -1;
   };
 
   const onTileClick = (tile: TileId) => {
@@ -106,15 +131,14 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
   const onDropDiscard = (tile: TileId, at: DOMRect) => {
     const a = view.legal.find((x) => x.type === 'discard' && x.tile === tile);
     if (!a) return;
-    rememberOrigin(tile, at);
-    session.act(a);
-    setSelected(null);
+    act(a, at);
   };
 
   useGameSounds(view);
 
   useKeyboard(view, displayOrder(arrangement), selected, setSelected, act, {
-    h: requestHint,
+    ...(hintsOn ? { h: requestHint } : {}),
+    ...(config.undo ? { u: undo } : {}),
     t: () => setTab((t) => (t === 'tracker' ? 'log' : 'tracker')),
   });
 
@@ -195,7 +219,7 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
             claimSeconds={config.claimSeconds}
             selected={selected}
             onAct={act}
-            onHint={hint || claimHint ? undefined : requestHint}
+            onHint={!hintsOn || hint || claimHint ? undefined : requestHint}
             suggestedClaim={claimHint?.recommended ?? null}
           />
         </section>
@@ -209,6 +233,8 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
         onToggleSound={onToggleSound}
         tab={tab}
         onTab={setTab}
+        hints={hintsOn}
+        undo={config.undo ? { onUndo: undo, enabled: canUndo } : null}
         hintPanel={<HintPanel hint={hint} claimHint={claimHint} available={myTurn || claiming} onRequest={requestHint} />}
       />
 
@@ -219,6 +245,7 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
           onNext={() => (state.phase === 'gameOver' ? setShowGameOver(true) : session.nextHand())}
           onHide={() => setResultHidden(true)}
           onReview={() => setReviewOpen(true)}
+          onUndo={canUndo ? undo : undefined}
         />
       )}
       {handOver && reviewOpen && (() => {
@@ -228,6 +255,22 @@ export function GameScreen({ session, onMenu, onNewGame, onStats, soundOn, onTog
       {showGameOver && <GameOverModal state={state} onNewGame={onNewGame} onMenu={onMenu} onStats={onStats} />}
       {guideOpen && <GuideModal settings={view.settings} onClose={() => setGuideOpen(false)} />}
       {confetti && <Confetti onDone={endConfetti} />}
+      {pendingSkip && (
+        <ConfirmSkipWin
+          view={view}
+          action={pendingSkip.action}
+          onCancel={() => setPendingSkip(null)}
+          onProceed={() => {
+            setPendingSkip(null);
+            perform(pendingSkip.action, pendingSkip.at);
+          }}
+          onWin={() => {
+            const win = winAvailable(view);
+            setPendingSkip(null);
+            if (win) perform(win);
+          }}
+        />
+      )}
       {handOver && resultHidden && (
         <div className="floating-bar">
           <span>Hand over.</span>
@@ -250,10 +293,14 @@ interface SidebarProps {
   onToggleSound: () => void;
   tab: SidebarTab;
   onTab: (t: SidebarTab) => void;
+  /** Hints are turned on (otherwise the Hint tab is hidden). */
+  hints: boolean;
+  /** The Undo button, when undo is turned on. */
+  undo: { onUndo: () => void; enabled: boolean } | null;
   hintPanel: ReactNode;
 }
 
-function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hintPanel }: SidebarProps) {
+function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hints, undo, hintPanel }: SidebarProps) {
   const logRef = useRef<HTMLOListElement>(null);
   const lines = view.log
     .map((e, i) => ({ i, text: describeEvent(e, (s) => view.players[s].name), tile: 'tile' in e ? e.tile : null }))
@@ -292,7 +339,7 @@ function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hi
               ['tracker', 'Tracker', 'T'],
               ['hint', 'Hint', 'H'],
             ] as const
-          ).map(([id, label, key]) => (
+          ).filter(([id]) => hints || id !== 'hint').map(([id, label, key]) => (
             <button
               key={id}
               role="tab"
@@ -316,13 +363,23 @@ function Sidebar({ view, onMenu, onGuide, soundOn, onToggleSound, tab, onTab, hi
           </ol>
         )}
         {tab === 'tracker' && <TileTracker view={view} />}
-        {tab === 'hint' && <div className="hint-tab">{hintPanel}</div>}
+        {tab === 'hint' && hints && <div className="hint-tab">{hintPanel}</div>}
       </section>
       <div className="sidebar-footer">
         <span className="muted small">
           Min {view.settings.minFaan} faan · cap {view.settings.faanCap} · {view.settings.payoutScheme === 'halfSpicy' ? 'half' : 'full'} spicy
         </span>
         <span className="buttons">
+          {undo && (
+            <button
+              className="btn ghost small"
+              onClick={undo.onUndo}
+              disabled={!undo.enabled}
+              title="Take back your last move (shortcut: U). Hands where you undo don't count in your stats."
+            >
+              Undo
+            </button>
+          )}
           <button
             className="btn ghost small sound-toggle"
             onClick={onToggleSound}
@@ -361,7 +418,7 @@ function useKeyboard(
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       const { view, handOrder, selected, setSelected, act, extra } = latest.current;
       // Don't steal keys from an open dialog (the hand review or the guide).
-      if (document.querySelector('.modal.review, .modal.guide-modal')) return;
+      if (document.querySelector('.modal.review, .modal.guide-modal, .modal.confirm-win')) return;
       const claim = (type: ClaimDecision['type']) =>
         view.legal.find((a) => a.type === 'claim' && a.decision.type === type);
       const key = e.key.toLowerCase();

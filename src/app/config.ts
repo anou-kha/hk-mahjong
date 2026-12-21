@@ -9,8 +9,14 @@ export interface AppConfig {
   botSpeed: BotSpeed;
   /** Small index labels (1-9, E/S/W/N) in tile corners. */
   showLabels: boolean;
-  /** Show the discard hint automatically on every turn. */
+  /** Hints are available at all: the Hint button and tab, H, and the suggested-tile outlines. */
+  hints: boolean;
+  /** Show the discard hint automatically on every turn (only when hints are on). */
   autoHint: boolean;
+  /** Ask before you pass up a win (claim or discard something else when you could win). */
+  confirmSkipWin: boolean;
+  /** An Undo button that takes back your last decision. Hands where you use it don't count in stats. */
+  undo: boolean;
   /** Hovering a tile highlights every visible copy of it. */
   highlightMatches: boolean;
   /** Colour theme: follow the system, or force light/dark. */
@@ -37,7 +43,10 @@ export const DEFAULT_CONFIG: AppConfig = {
   claimSeconds: 8,
   botSpeed: 'normal',
   showLabels: true,
+  hints: true,
   autoHint: false,
+  confirmSkipWin: true,
+  undo: false,
   highlightMatches: true,
   theme: 'system',
   animations: true,

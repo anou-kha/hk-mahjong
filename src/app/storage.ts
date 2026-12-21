@@ -15,6 +15,8 @@ export interface SavedGame {
   state: GameState;
   /** Every action since createGame, so the game can be replayed or reviewed. */
   actions: Action[];
+  /** Hand numbers in which undo was used (left out of stats). Absent in older saves. */
+  undoneHands?: number[];
 }
 
 function read<T>(key: string): T | null {

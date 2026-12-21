@@ -689,6 +689,15 @@ input[type='checkbox'] {
 .modal h2.good {
   color: var(--accent);
 }
+.modal.confirm-win {
+  width: min(460px, 100%);
+}
+.modal.confirm-win p {
+  line-height: 1.8;
+}
+.modal.confirm-win p > * {
+  vertical-align: middle;
+}
 .modal-header {
   display: flex;
   align-items: center;
@@ -1675,11 +1684,17 @@ kbd {
   display: flex;
   margin-top: 2px;
 }
+.sidebar-footer {
+  flex-wrap: wrap;
+}
 .sidebar-footer .buttons {
   flex-wrap: nowrap;
   gap: 2px;
+  margin-left: auto;
 }
 .sidebar-footer > .muted {
+  /* With the Undo button the buttons drop to their own line rather than squeeze this. */
+  flex: 1 1 100px;
   min-width: 0;
   line-height: 1.3;
 }
