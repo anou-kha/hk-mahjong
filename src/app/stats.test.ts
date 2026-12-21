@@ -80,3 +80,31 @@ describe('session hooks', () => {
     session.dispose();
   });
 });
+
+describe('removing records after an undo', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("removes only the game's latest hand, and the game record", async () => {
+    const { loadStats, recordGame, recordHand, unrecordGame, unrecordLastHand } = await import('./stats');
+    recordHand(hand({ game: 1, t: 1 }));
+    recordHand(hand({ game: 2, t: 2 }));
+    recordHand(hand({ game: 1, t: 3 }));
+    recordHand(hand({ game: 2, t: 4 }));
+    recordGame({ t: 5, game: 1, difficulty: 'easy', score: 0, rank: 1, hands: 2 });
+    recordGame({ t: 6, game: 2, difficulty: 'easy', score: 0, rank: 1, hands: 2 });
+    unrecordLastHand(1);
+    unrecordGame(1);
+    const s = loadStats();
+    expect(s.hands.map((h) => h.t)).toEqual([1, 2, 4]);
+    expect(s.games.map((g) => g.game)).toEqual([2]);
+  });
+});

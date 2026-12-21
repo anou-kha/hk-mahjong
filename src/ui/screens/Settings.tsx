@@ -169,10 +169,30 @@ export function SettingsScreen({ config, onSave, onCancel }: SettingsScreenProps
           onChange={(v) => set('highlightMatches', v)}
         />
         <Check
-          label="Show the discard hint automatically"
-          hint="Otherwise ask for it with the Hint button or H."
-          checked={draft.autoHint}
-          onChange={(v) => set('autoHint', v)}
+          label="Hints"
+          hint="The Hint button and tab, the H shortcut, and outlines on the suggested tile and claim."
+          checked={draft.hints}
+          onChange={(v) => set('hints', v)}
+        />
+        {draft.hints && (
+          <Check
+            label="Show the discard hint automatically"
+            hint="Otherwise ask for it with the Hint button or H."
+            checked={draft.autoHint}
+            onChange={(v) => set('autoHint', v)}
+          />
+        )}
+        <Check
+          label="Confirm before passing up a win"
+          hint="Ask first when you could win but choose to pung, chow, kong, pass or discard instead."
+          checked={draft.confirmSkipWin}
+          onChange={(v) => set('confirmSkipWin', v)}
+        />
+        <Check
+          label="Undo"
+          hint="An Undo button (or U) takes back your last move, even after the hand ends. Hands where you use it don't count in your stats."
+          checked={draft.undo}
+          onChange={(v) => set('undo', v)}
         />
         <Field label="Your name">
           <input type="text" value={draft.playerName} maxLength={16} onChange={(e) => set('playerName', e.target.value)} />

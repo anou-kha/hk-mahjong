@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppConfig } from '../app/config';
 import { GameSession, HUMAN_SEAT, type SessionOptions } from '../app/session';
-import { gameRecord, handRecord, recordGame, recordHand } from '../app/stats';
+import { gameRecord, handRecord, recordGame, recordHand, unrecordGame, unrecordLastHand } from '../app/stats';
 import { clearGame, loadConfig, loadGame, saveConfig, saveGame, type SavedGame } from '../app/storage';
 import { GameScreen } from './game/GameScreen';
 import { Home } from './screens/Home';
@@ -21,6 +21,10 @@ function sessionOptions(difficulty: AppConfig['difficulty']): SessionOptions {
     persist: (g: SavedGame) => saveGame(g),
     onHandEnd: (state, review) => recordHand(handRecord(state, HUMAN_SEAT, difficulty, review)),
     onGameEnd: (state) => recordGame(gameRecord(state, HUMAN_SEAT, difficulty)),
+    onUnrecord: (state, what) => {
+      if (what.hand) unrecordLastHand(state.seed);
+      if (what.game) unrecordGame(state.seed);
+    },
   };
 }
 

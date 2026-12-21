@@ -117,3 +117,188 @@ describe('claim timer and wins', () => {
     session.dispose();
   });
 });
+
+describe('undo', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const undoConfig: AppConfig = { ...config, undo: true };
+
+  /** Play on as the human (discard the first tile, never claim) until the hand ends. */
+  function finishHand(session: GameSession) {
+    for (let i = 0; i < 5000 && session.getSnapshot().state.phase === 'playing'; i++) {
+      const snap = session.getSnapshot();
+      const step = snap.state.hand!.step;
+      if (step.type === 'discard' && step.seat === HUMAN_SEAT) {
+        expect(session.act({ type: 'discard', seat: HUMAN_SEAT, tile: snap.view.players[0].concealed![0] })).toBe(true);
+      } else {
+        vi.advanceTimersByTime(1000);
+      }
+    }
+  }
+
+  /** Advance until it is the human's turn to discard. */
+  function untilMyTurn(session: GameSession) {
+    for (let i = 0; i < 200; i++) {
+      const step = session.getSnapshot().state.hand?.step;
+      if (step?.type === 'discard' && step.seat === HUMAN_SEAT) return;
+      vi.advanceTimersByTime(1000);
+    }
+    throw new Error('never my turn');
+  }
+
+  it('does nothing when undo is turned off', () => {
+    const session = GameSession.newGame(config, 9);
+    session.nextHand();
+    const snap = session.getSnapshot();
+    session.act({ type: 'discard', seat: 0, tile: snap.view.players[0].concealed![0] });
+    expect(session.getSnapshot().canUndo).toBe(false);
+    expect(session.undo()).toBe(false);
+    session.dispose();
+  });
+
+  it('rewinds to just before your last decision, bot moves included, and replays the same way', () => {
+    const session = GameSession.newGame(undoConfig, 31);
+    session.nextHand();
+    expect(session.getSnapshot().canUndo).toBe(false);
+    untilMyTurn(session);
+    const start = session.getSnapshot().state;
+    const first = session.getSnapshot().view.players[0].concealed![0];
+    session.act({ type: 'discard', seat: 0, tile: first });
+    untilMyTurn(session);
+    const before = session.getSnapshot();
+    const tile = before.view.players[0].concealed![0];
+    session.act({ type: 'discard', seat: 0, tile });
+    vi.advanceTimersByTime(5000);
+    const after = session.getSnapshot();
+    expect(after.actionCount).toBeGreaterThan(before.actionCount + 1);
+
+    expect(session.undo()).toBe(true);
+    const undone = session.getSnapshot();
+    expect(undone.state).toEqual(before.state);
+    expect(undone.actionCount).toBe(before.actionCount);
+    expect(session.undoUsedThisHand).toBe(true);
+
+    // Same move again: the bots answer exactly as before.
+    session.act({ type: 'discard', seat: 0, tile });
+    vi.advanceTimersByTime(5000);
+    expect(session.getSnapshot().state).toEqual(after.state);
+
+    // Undo is repeatable (claim passes count as decisions too), back to the
+    // first decision of the hand, but no further.
+    let undos = 0;
+    while (session.getSnapshot().canUndo && undos < 50) {
+      expect(session.undo()).toBe(true);
+      undos++;
+    }
+    expect(undos).toBeGreaterThanOrEqual(2);
+    expect(session.getSnapshot().state).toEqual(start);
+    expect(session.getSnapshot().canUndo).toBe(false);
+    expect(session.undo()).toBe(false);
+    session.dispose();
+  });
+
+  it('takes back a finished hand, removes its stats record, and does not record it again', () => {
+    const ended: number[] = [];
+    const unrecorded: { hand: boolean; game: boolean }[] = [];
+    const session = GameSession.newGame(undoConfig, 77, {
+      onHandEnd: (s) => ended.push(s.handNumber),
+      onUnrecord: (_s, what) => unrecorded.push(what),
+    });
+    session.nextHand();
+    finishHand(session);
+    const end = session.getSnapshot().state;
+    expect(end.hand!.result).not.toBeNull();
+    expect(ended).toEqual([1]);
+
+    expect(session.getSnapshot().canUndo).toBe(true);
+    expect(session.undo()).toBe(true);
+    expect(session.getSnapshot().state.hand!.result).toBeNull();
+    expect(session.getSnapshot().state.phase).toBe('playing');
+    expect(unrecorded).toEqual([{ hand: true, game: false }]);
+
+    // Playing the same moves reaches the same end, which is not recorded again.
+    finishHand(session);
+    expect(session.getSnapshot().state).toEqual(end);
+    expect(ended).toEqual([1]);
+
+    // Undoing it a second time doesn't try to remove a record that isn't there.
+    session.undo();
+    expect(unrecorded).toHaveLength(1);
+    session.dispose();
+  });
+
+  it('does not reach back into the previous hand', () => {
+    const session = GameSession.newGame(undoConfig, 77);
+    session.nextHand();
+    finishHand(session);
+    session.nextHand();
+    // Nothing of yours to take back yet in the new hand.
+    const step = session.getSnapshot().state.hand!.step;
+    if (!(step.type === 'discard' && step.seat === HUMAN_SEAT)) {
+      expect(session.getSnapshot().canUndo).toBe(false);
+      expect(session.undo()).toBe(false);
+    }
+    expect(session.getSnapshot().state.handNumber).toBe(2);
+    session.dispose();
+  });
+
+  it('remembers undone hands across a reload, and can still undo after one', () => {
+    let saved: SavedGame | null = null;
+    const ended: number[] = [];
+    const session = GameSession.newGame(undoConfig, 31, { persist: (g) => (saved = g) });
+    session.nextHand();
+    untilMyTurn(session);
+    session.act({ type: 'discard', seat: 0, tile: session.getSnapshot().view.players[0].concealed![0] });
+    vi.advanceTimersByTime(3000);
+    session.undo();
+    expect(saved!.undoneHands).toEqual([1]);
+    const before = session.getSnapshot().state;
+    session.dispose();
+
+    const restored = GameSession.restore(saved!, { onHandEnd: (s) => ended.push(s.handNumber) });
+    expect(restored.undoUsedThisHand).toBe(true);
+    expect(restored.getSnapshot().state).toEqual(before);
+    // Undo after a reload rebuilds the hand from the action log.
+    untilMyTurn(restored);
+    const mid = restored.getSnapshot().state;
+    restored.act({ type: 'discard', seat: 0, tile: restored.getSnapshot().view.players[0].concealed![0] });
+    vi.advanceTimersByTime(3000);
+    expect(restored.undo()).toBe(true);
+    expect(restored.getSnapshot().state).toEqual(mid);
+    finishHand(restored);
+    expect(ended).toEqual([]);
+    restored.dispose();
+  });
+
+  it('takes back the end of the game too, and leaves the game out of stats', () => {
+    // Find a game whose last hand had a decision of yours to take back.
+    for (let seed = 5; seed < 25; seed++) {
+      const games: number[] = [];
+      const unrecorded: { hand: boolean; game: boolean }[] = [];
+      const session = GameSession.newGame(undoConfig, seed, {
+        onGameEnd: (s) => games.push(s.seed),
+        onUnrecord: (_s, what) => unrecorded.push(what),
+      });
+      for (let h = 0; h < 40 && session.getSnapshot().state.phase !== 'gameOver'; h++) {
+        session.nextHand();
+        finishHand(session);
+      }
+      expect(session.getSnapshot().state.phase).toBe('gameOver');
+      expect(games).toHaveLength(1);
+      if (!session.getSnapshot().canUndo) {
+        session.dispose();
+        continue;
+      }
+      session.undo();
+      expect(session.getSnapshot().state.phase).toBe('playing');
+      expect(unrecorded).toEqual([{ hand: true, game: true }]);
+      finishHand(session);
+      expect(session.getSnapshot().state.phase).toBe('gameOver');
+      expect(games).toHaveLength(1);
+      session.dispose();
+      return;
+    }
+    throw new Error('no game found whose last hand you could undo');
+  });
+});
